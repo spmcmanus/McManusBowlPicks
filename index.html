@@ -22,6 +22,8 @@ nav button{flex:1;min-width:90px}nav button.on,.team.sel{background:var(--ac);co
 .wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
 table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
 td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
+:root{--alt:#ececec}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--alt:#2b2820}}
+tr.alt td,tr.alt td:first-child{background:var(--alt)}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.row input{flex:1;min-width:110px}
 </style></head><body><main>
 <h1>🏈 McManus Bowl Picks 2026–27</h1>
@@ -131,8 +133,10 @@ function vAll(){
   let h='<p class="mut">Picks stay hidden (🔒) until the first game of each round kicks off, then all picks are shown.</p>';
   for(const [r,gs] of grouped()){
     h+=`<h2>${R[r]}</h2><div class="wrap"><table><tr><th>Game</th>${names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>`;
+    let pd='',alt=0;
     for(const g of gs){
-      h+=`<tr><td>${esc(g.n)}<div class="mut">${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))}</div></td>`;
+      const dk=new Date(g.t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});if(pd&&dk!==pd)alt=1-alt;pd=dk;
+      h+=`<tr class="${alt?'alt':''}"><td>${esc(g.n)}<div class="mut">${when(g.t)}</div><div class="mut">${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))}</div></td>`;
       for(const n of names){
         const p=pk(g,n);let c;
         if(!lk(g))c=p?'🔒':'–';else if(!p)c='<span class="mut">–</span>';
