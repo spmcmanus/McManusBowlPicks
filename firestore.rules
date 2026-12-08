@@ -21,6 +21,11 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
+    match /pins/{d} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['salt', 'hash']);
+      allow update, delete: if isAdmin();
+    }
     match /picks/{d} {
       allow read: if signedIn();
       allow create, update: if signedIn()
