@@ -149,10 +149,11 @@ function vAll(){
   }
   return h;
 }
+const subd=n=>{const rs=grouped().map(x=>x[0]);return rs.length>0&&rs.every(r=>P[sk(r,n)])};
 function vStand(){
   const rows=names.map(n=>({n,b:score(n,g=>g.r==='bowl'),c:score(n,g=>g.r!=='bowl')})).map(x=>({...x,t:x.b+x.c})).sort((x,y)=>y.t-x.t||x.n.localeCompare(y.n));
   const done=vis().filter(g=>g.w).length;let rk=0,prev=null;
-  return `<p class="mut">${done} of ${vis().length} games decided · 1 point per correct pick</p><div class="wrap"><table><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{if(x.t!==prev){rk=i+1;prev=x.t}return `<tr><td>${rk}. ${esc(x.n)}</td><td>${x.b}</td><td>${x.c}</td><td><b>${x.t}</b></td></tr>`}).join('')}</table></div>`;
+  return `<p class="mut">${done} of ${vis().length} games decided · 1 point per correct pick</p><div class="wrap"><table><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{if(x.t!==prev){rk=i+1;prev=x.t}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':''}</td><td>${x.b}</td><td>${x.c}</td><td><b>${x.t}</b></td></tr>`}).join('')}</table></div>`;
 }
 function vAdmin(){
   let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
