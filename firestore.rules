@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'shean.mcmanus@gmail.com'
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    // Family passcode hash (read before sign-in so the passcode can be checked)
+    match /config/{d} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /games/{d} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /settings/{d} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /picks/{d} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['g', 'p', 's']);
+      allow delete: if isAdmin();
+    }
+  }
+}

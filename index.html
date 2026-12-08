@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>McManus Bowl Picks 2026–27</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1b1b1b;--mut:#6b6b6b;--ac:#7a1f2b;--acx:#fff;--ok:#1f7a3d;--bad:#b3261e;--bd:#ddd8cc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130f;--card:#201d17;--tx:#f1ede4;--mut:#a39d8f;--ac:#e0a458;--acx:#15130f;--ok:#58c27d;--bad:#ff8a80;--bd:#37332a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15130f;--card:#201d17;--tx:#f1ede4;--mut:#a39d8f;--ac:#e0a458;--acx:#15130f;--ok:#58c27d;--bad:#ff8a80;--bd:#37332a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:12px}
+h1{font-size:1.3rem;margin:4px 0 10px}h2{font-size:1.05rem;margin:18px 0 8px;color:var(--ac)}
+nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+nav button{flex:1;min-width:90px}nav button.on,.team.sel{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.nm{font-weight:600}.mut{color:var(--mut);font-size:.85rem}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.team{min-height:56px;line-height:1.25}.rec{display:block;font-size:.78rem;opacity:.8;font-weight:400}.rl{display:flex;gap:8px;align-items:center;margin:4px 0}.rl span{flex:1}.rl input{width:90px}.team.win{outline:3px solid var(--ok)}.team:disabled{opacity:.75}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.row input{flex:1;min-width:110px}
+</style></head><body><main>
+<h1>🏈 McManus Bowl Picks 2026–27</h1>
+<nav id="nav"></nav><div id="v">Loading…</div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInAnonymously,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,collection,getDoc,setDoc,updateDoc,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAsr0mgouXG7P5SLe7t2nPE7t3dD8FGJfU",authDomain:"mcmanusbowlpicks-b40c5.firebaseapp.com",projectId:"mcmanusbowlpicks-b40c5",storageBucket:"mcmanusbowlpicks-b40c5.firebasestorage.app",messagingSenderId:"417192236197",appId:"1:417192236197:web:6d4c749b0bcd1e8fb7e94c"};
+const ADMIN_EMAIL='shean.mcmanus@gmail.com';
+const fapp=initializeApp(firebaseConfig),auth=getAuth(fapp),fs=getFirestore(fapp);
+const db={
+  doc:p=>({set:d=>setDoc(doc(fs,p),d),update:d=>updateDoc(doc(fs,p),d),onSnapshot:(cb,er)=>onSnapshot(doc(fs,p),s=>cb({exists:()=>s.exists(),data:()=>s.data()}),er)}),
+  collection:c=>({onSnapshot:(cb,er)=>onSnapshot(collection(fs,c),s=>cb({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))}),er)})
+};
+const SEED={"games": {"b02": {"a": "Kennesaw State", "b": "Tulsa", "n": "IS4S Salute to Veterans Bowl", "r": "bowl", "t": "2026-12-15T17:30:00-05:00", "w": ""}, "b03": {"a": "North Texas", "b": "Buffalo", "n": "Frisco Football Classic", "r": "bowl", "t": "2026-12-15T21:00:00-05:00", "w": ""}, "b04": {"a": "Fresno State", "b": "South Alabama", "n": "TransPerfect San Juan Bowl", "r": "bowl", "t": "2026-12-16T19:30:00-05:00", "w": ""}, "b05": {"a": "UConn", "b": "Florida Atlantic", "n": "Boca Raton Bowl", "r": "bowl", "t": "2026-12-18T11:00:00-05:00", "w": ""}, "b06": {"a": "Cincinnati", "b": "Alabama", "n": "Gasparilla Bowl", "r": "bowl", "t": "2026-12-18T14:30:00-05:00", "w": ""}, "b07": {"a": "Appalachian State", "b": "Middle Tennessee", "n": "Myrtle Beach Bowl", "r": "bowl", "t": "2026-12-21T11:00:00-05:00", "w": ""}, "b08": {"a": "Western Michigan", "b": "Texas State", "n": "Famous Idaho Potato Bowl", "r": "bowl", "t": "2026-12-21T14:30:00-05:00", "w": ""}, "b09": {"a": "Delaware", "b": "Miami (Ohio)", "n": "Puerto Rico Bowl", "r": "bowl", "t": "2026-12-22T13:30:00-05:00", "w": ""}, "b10": {"a": "Toledo", "b": "Georgia Southern", "n": "Cure Bowl", "r": "bowl", "t": "2026-12-22T17:00:00-05:00", "w": ""}, "b11": {"a": "Arizona State", "b": "Washington", "n": "Independence Bowl", "r": "bowl", "t": "2026-12-22T20:30:00-05:00", "w": ""}, "b12": {"a": "Louisiana", "b": "Jacksonville State", "n": "New Orleans Bowl", "r": "bowl", "t": "2026-12-23T14:00:00-05:00", "w": ""}, "b13": {"a": "UTSA", "b": "Air Force", "n": "Armed Forces Bowl", "r": "bowl", "t": "2026-12-23T17:30:00-05:00", "w": ""}, "b14": {"a": "Stanford", "b": "Oregon State", "n": "Poinsettia Bowl", "r": "bowl", "t": "2026-12-23T19:30:00-05:00", "w": ""}, "b15": {"a": "Liberty", "b": "New Mexico", "n": "Frisco Bowl", "r": "bowl", "t": "2026-12-23T21:00:00-05:00", "w": ""}, "b16": {"a": "Wyoming", "b": "Tulane", "n": "New Mexico Bowl", "r": "bowl", "t": "2026-12-24T14:30:00-05:00", "w": ""}, "b17": {"a": "San Diego State", "b": "UNLV", "n": "Hawai'i Bowl", "r": "bowl", "t": "2026-12-24T19:00:00-05:00", "w": ""}, "b18": {"a": "Virginia", "b": "Northwestern", "n": "Pinstripe Bowl", "r": "bowl", "t": "2026-12-26T12:00:00-05:00", "w": ""}, "b19": {"a": "James Madison", "b": "Pittsburgh", "n": "Fenway Bowl", "r": "bowl", "t": "2026-12-26T14:00:00-05:00", "w": ""}, "b20": {"a": "Illinois", "b": "North Carolina", "n": "Duke's Mayo Bowl", "r": "bowl", "t": "2026-12-26T15:30:00-05:00", "w": ""}, "b21": {"a": "Marshall", "b": "Central Michigan", "n": "68 Ventures Bowl", "r": "bowl", "t": "2026-12-26T17:30:00-05:00", "w": ""}, "b22": {"a": "Minnesota", "b": "UCF", "n": "Cactus Bowl", "r": "bowl", "t": "2026-12-26T19:30:00-05:00", "w": ""}, "b23": {"a": "Army", "b": "Virginia Tech", "n": "Military Bowl", "r": "bowl", "t": "2026-12-28T14:00:00-05:00", "w": ""}, "b24": {"a": "Duke", "b": "Arizona", "n": "Holiday Bowl", "r": "bowl", "t": "2026-12-28T17:00:00-05:00", "w": ""}, "b25": {"a": "East Carolina", "b": "South Carolina", "n": "Birmingham Bowl", "r": "bowl", "t": "2026-12-29T14:00:00-05:00", "w": ""}, "b26": {"a": "Oklahoma State", "b": "Clemson", "n": "Pop-Tarts Bowl", "r": "bowl", "t": "2026-12-29T17:30:00-05:00", "w": ""}, "b27": {"a": "Houston", "b": "Oregon", "n": "Alamo Bowl", "r": "bowl", "t": "2026-12-29T21:00:00-05:00", "w": ""}, "b28": {"a": "Louisville", "b": "Auburn", "n": "Gator Bowl", "r": "bowl", "t": "2026-12-30T11:30:00-05:00", "w": ""}, "b29": {"a": "Penn State", "b": "Kentucky", "n": "Music City Bowl", "r": "bowl", "t": "2026-12-30T15:00:00-05:00", "w": ""}, "b30": {"a": "Florida", "b": "Nebraska", "n": "ReliaQuest Bowl", "r": "bowl", "t": "2026-12-31T12:00:00-05:00", "w": ""}, "b31": {"a": "SMU", "b": "UCLA", "n": "Sun Bowl", "r": "bowl", "t": "2026-12-31T14:00:00-05:00", "w": ""}, "b32": {"a": "USC", "b": "Ole Miss", "n": "Las Vegas Bowl", "r": "bowl", "t": "2026-12-31T15:45:00-05:00", "w": ""}, "b33": {"a": "Baylor", "b": "Missouri", "n": "Texas Bowl", "r": "bowl", "t": "2026-12-31T19:30:00-05:00", "w": ""}, "b34": {"a": "Oklahoma", "b": "Wisconsin", "n": "Citrus Bowl", "r": "bowl", "t": "2027-01-02T12:00:00-05:00", "w": ""}, "b35": {"a": "Ohio", "b": "North Dakota State", "n": "Arizona Bowl", "r": "bowl", "t": "2027-01-02T16:30:00-05:00", "w": ""}, "b36": {"a": "Memphis", "b": "Louisiana Tech", "n": "First Responder Bowl", "r": "bowl", "t": "2027-01-02T15:30:00-05:00", "w": ""}, "b37": {"a": "Iowa State", "b": "LSU", "n": "Liberty Bowl", "r": "bowl", "t": "2027-01-02T19:30:00-05:00", "w": ""}, "c11": {"a": "Indiana", "b": "BYU", "n": "First Round: Game 1", "r": "cfp1", "t": "2026-12-18T20:00:00-05:00", "w": ""}, "c12": {"a": "Iowa", "b": "Tennessee", "n": "First Round: Game 2", "r": "cfp1", "t": "2026-12-19T12:00:00-05:00", "w": ""}, "c13": {"a": "Boise State", "b": "Texas", "n": "First Round: Game 3", "r": "cfp1", "t": "2026-12-19T15:30:00-05:00", "w": ""}, "c14": {"a": "Texas Tech", "b": "Miami", "n": "First Round: Game 4", "r": "cfp1", "t": "2026-12-19T19:30:00-05:00", "w": ""}, "c21": {"a": "", "b": "Utah", "n": "Fiesta Bowl (Quarterfinal)", "r": "cfp2", "t": "2026-12-30T19:30:00-05:00", "w": ""}, "c22": {"a": "", "b": "Notre Dame", "n": "Cotton Bowl (Quarterfinal)", "r": "cfp2", "t": "2027-01-01T12:00:00-05:00", "w": ""}, "c23": {"a": "", "b": "Wake Forest", "n": "Rose Bowl (Quarterfinal)", "r": "cfp2", "t": "2027-01-01T20:00:00-05:00", "w": ""}, "c24": {"a": "", "b": "Georgia", "n": "Peach Bowl (Quarterfinal)", "r": "cfp2", "t": "2027-01-01T16:00:00-05:00", "w": ""}, "c31": {"a": "", "b": "", "n": "Orange Bowl (Semifinal)", "r": "cfp3", "t": "2027-01-14T19:30:00-05:00", "w": ""}, "c32": {"a": "", "b": "", "n": "Sugar Bowl (Semifinal)", "r": "cfp3", "t": "2027-01-15T19:30:00-05:00", "w": ""}, "c41": {"a": "", "b": "", "n": "National Championship", "r": "cfp4", "t": "2027-01-25T19:30:00-05:00", "w": ""}}, "roster": ["Carter", "John", "Kelle", "Laura", "Maya", "Paige", "Patrick", "Quinn", "Sharon", "Shean", "Trent"], "records": {"Air Force": "9-3", "Alabama": "9-3", "Appalachian State": "7-5", "Arizona": "9-3", "Arizona State": "6-6", "Army": "6-5", "Auburn": "8-4", "BYU": "10-2", "Baylor": "6-6", "Boise State": "11-2", "Buffalo": "9-4", "Central Michigan": "6-6", "Cincinnati": "6-6", "Clemson": "8-4", "Delaware": "6-6", "Duke": "7-5", "East Carolina": "7-5", "Florida": "8-4", "Florida Atlantic": "8-4", "Fresno State": "6-6", "Georgia": "12-1", "Georgia Southern": "9-4", "Houston": "9-3", "Illinois": "6-6", "Indiana": "11-2", "Iowa": "10-2", "Iowa State": "6-6", "Jacksonville State": "10-3", "James Madison": "9-3", "Kennesaw State": "6-6", "Kentucky": "8-4", "LSU": "7-5", "Liberty": "11-2", "Louisiana": "9-3", "Louisiana Tech": "9-4", "Louisville": "8-4", "Marshall": "7-5", "Memphis": "8-4", "Miami": "11-2", "Miami (Ohio)": "8-4", "Middle Tennessee": "7-5", "Minnesota": "6-6", "Missouri": "7-5", "Nebraska": "7-5", "New Mexico": "11-2", "North Carolina": "6-6", "North Dakota State": "10-3", "North Texas": "8-5", "Northwestern": "7-5", "Notre Dame": "11-1", "Ohio": "8-4", "Oklahoma": "8-4", "Oklahoma State": "8-4", "Ole Miss": "8-4", "Oregon": "8-4", "Oregon State": "7-5", "Penn State": "7-5", "Pittsburgh": "6-6", "SMU": "7-5", "San Diego State": "6-7", "South Alabama": "7-5", "South Carolina": "6-6", "Stanford": "7-5", "Tennessee": "10-2", "Texas": "10-3", "Texas State": "7-5", "Texas Tech": "11-2", "Toledo": "11-2", "Tulane": "6-6", "Tulsa": "7-5", "UCF": "6-6", "UCLA": "10-3", "UConn": "7-5", "UNLV": "8-4", "USC": "9-3", "UTSA": "11-2", "Utah": "13-0", "Virginia": "7-5", "Virginia Tech": "6-6", "Wake Forest": "12-1", "Washington": "8-4", "Western Michigan": "8-4", "Wisconsin": "8-4", "Wyoming": "7-5"}, "rounds": ["cfp1"]};
+let AUTH='loading',GATE=null,GMSG='';
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function tryPass(){
+  const v=($('#pw')||{}).value||'';
+  try{const g=await getDoc(doc(fs,'config/gate'));GATE=g.exists()?g.data():null}catch(e){}
+  if(!GATE){GMSG='The passcode has not been set up yet. Ask Shean.';render();return}
+  if(await sha(GATE.salt+v)!==GATE.hash){GMSG='Wrong passcode.';render();return}
+  GMSG='';ls('fam','1');
+  try{await signInAnonymously(auth)}catch(e){GMSG='Could not sign in. Try again.';render()}
+}
+function gateHtml(){return `<div class="card" style="max-width:380px;margin:16px auto"><h2 style="margin-top:0">Enter family passcode</h2><input id="pw" type="password" style="width:100%" placeholder="Passcode" autocomplete="off"><div class="row"><button class="team sel" id="gopw" style="flex:1">Enter</button></div><p class="bad">${esc(GMSG)}</p><details><summary class="mut">Admin sign in</summary><div class="row"><input id="ae" type="email" placeholder="Admin email"><input id="ap" type="password" placeholder="Password"></div><div class="row"><button id="goadm">Sign in</button></div></details></div>`}
+async function seedData(){
+  const b=writeBatch(fs);
+  Object.entries(SEED.games).forEach(([id,g])=>b.set(doc(fs,'games/'+id),g));
+  b.set(doc(fs,'settings/roster'),{names:SEED.roster});
+  b.set(doc(fs,'settings/records'),{r:SEED.records});
+  b.set(doc(fs,'settings/rounds'),{open:SEED.rounds});
+  await b.commit();
+}
+
+const R={cfp1:'CFP First Round',cfp2:'CFP Quarterfinals',cfp3:'CFP Semifinals',cfp4:'National Championship',bowl:'Bowl Games'};
+let G=[],P={},D={},CF='',MSG={},RC={},RO=['cfp1'],names=[],admin=false,tab='picks',me=ls('me')||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
+const st1=g=>!!g.w||Date.now()>=new Date(g.t).getTime();
+const lk=g=>G.some(x=>x.r===g.r&&st1(x));
+const rdy=g=>g.a&&g.b;
+const when=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT';
+const pk=(g,n)=>P[g.id+'__'+slug(n)];
+const score=(n,f)=>G.filter(g=>g.w&&f(g)&&pk(g,n)===g.w).length;
+const isOpen=r=>r==='bowl'||RO.includes(r);
+const vis=()=>G.filter(g=>isOpen(g.r));
+const grouped=all=>Object.keys(R).filter(r=>all||isOpen(r)).map(r=>[r,G.filter(g=>g.r===r)]).filter(x=>x[1].length);
+const tn=(g,s)=>g[s]||'TBD';
+const rc=t=>RC[t]?`<span class="rec">${esc(RC[t])}</span>`:'';
+
+function render(){
+  const a=document.activeElement;
+  if(a&&['INPUT','SELECT'].includes(a.tagName)&&tab==='admin')return;
+  if(AUTH!=='in'){$('#nav').innerHTML='';$('#v').innerHTML=AUTH==='loading'?'Loading…':gateHtml();return}
+  const tabs=[['picks','My Picks'],['all','Everyone'],['stand','Standings']];
+  if(admin)tabs.push(['admin','Admin']);
+  $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
+  if(!G.length&&!admin){$('#v').innerHTML='No games loaded yet.';return}
+  if(!G.length&&admin)tab='admin';
+  $('#v').innerHTML=({picks:vPicks,all:vAll,stand:vStand,admin:vAdmin}[tab])();
+}
+const $=s=>document.querySelector(s);
+
+const sk=(r,n)=>'_sub_'+r+'__'+slug(n);
+const ep=(g,n)=>D[g.id]??pk(g,n);
+function vPicks(){
+  let h=`<div class="row"><select id="me"><option value="">Who are you?</option>${names.map(n=>`<option ${n===me?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+  if(!me)return h+'<p class="mut">Choose your name to make picks. All times are Central.</p>';
+  for(const [r,gs] of grouped()){
+    const sub=P[sk(r,me)],open=gs.filter(g=>rdy(g)&&!lk(g)),dirty=open.some(g=>D[g.id]&&D[g.id]!==pk(g,me));
+    const have=open.filter(g=>ep(g,me)).length;
+    h+=`<h2>${R[r]}</h2><div class="grid">`;
+    for(const g of gs){
+      const p=ep(g,me),ok=rdy(g),L=lk(g);
+      const btn=s=>`<button class="team ${p===s?'sel':''} ${g.w===s?'win':''}" data-g="${g.id}" data-s="${s}" ${(!ok||L)?'disabled':''}>${esc(tn(g,s))}${rc(g[s])}</button>`;
+      const sp=pk(g,me);let st='';if(g.w)st=sp?(sp===g.w?'<span class="ok">✓ +1</span>':'<span class="bad">✗</span>'):'<span class="mut">no pick</span>';
+      else if(L&&ok)st='<span class="mut">🔒 locked</span>';
+      h+=`<div class="card"><div class="nm">${esc(g.n)}</div><div class="mut">${when(g.t)} ${st}</div><div class="teams">${btn('a')}${btn('b')}</div>${ok?'':'<div class="mut">Matchup TBD</div>'}</div>`;
+    }
+    h+='</div>';
+    if(open.length){
+      const stat=sub?`<span class="ok">✓ Submitted ${when(sub)}</span>`+(dirty?' · <b>unsaved changes</b>':''):'<span class="mut">Not submitted yet</span>';
+      h+=`<div class="card" style="margin-top:10px"><div>${stat}</div><div class="mut">${have} of ${open.length} picked</div>`;
+      if(CF===r)h+=`<p><b>You already submitted ${R[r]} picks.</b> Replace them with these?</p><div class="row"><button class="ok-btn" data-yes="${r}">Yes, replace</button><button data-no="1">Cancel</button></div>`;
+      else h+=`<div class="row"><button class="team sel" data-sub="${r}">${sub?'Resubmit picks':'Submit picks'}</button></div>`;
+      if(MSG[r])h+=`<p class="bad">${esc(MSG[r])}</p>`;
+      h+='</div>';
+    }
+  }
+  return h;
+}
+function vAll(){
+  let h='<p class="mut">Picks stay hidden (🔒) until the first game of each round kicks off, then all picks are shown.</p>';
+  for(const [r,gs] of grouped()){
+    h+=`<h2>${R[r]}</h2><div class="wrap"><table><tr><th>Game</th>${names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>`;
+    for(const g of gs){
+      h+=`<tr><td>${esc(g.n)}<div class="mut">${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))}</div></td>`;
+      for(const n of names){
+        const p=pk(g,n);let c;
+        if(!lk(g))c=p?'🔒':'–';else if(!p)c='<span class="mut">–</span>';
+        else{const t=esc(g[p]),m=g.w?(p===g.w?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):'';c=t+m}
+        h+=`<td>${c}</td>`;
+      }
+      h+='</tr>';
+    }
+    h+='</table></div>';
+  }
+  return h;
+}
+function vStand(){
+  const rows=names.map(n=>({n,b:score(n,g=>g.r==='bowl'),c:score(n,g=>g.r!=='bowl')})).map(x=>({...x,t:x.b+x.c})).sort((x,y)=>y.t-x.t||x.n.localeCompare(y.n));
+  const done=vis().filter(g=>g.w).length;let rk=0,prev=null;
+  return `<p class="mut">${done} of ${vis().length} games decided · 1 point per correct pick</p><div class="wrap"><table><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{if(x.t!==prev){rk=i+1;prev=x.t}return `<tr><td>${rk}. ${esc(x.n)}</td><td>${x.b}</td><td>${x.c}</td><td><b>${x.t}</b></td></tr>`}).join('')}</table></div>`;
+}
+function vAdmin(){
+  let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
+  h+=`<h2>Account</h2><div class="row"><button id="signout">Sign out of admin</button></div>`;
+  h+=`<h2>Family passcode</h2><div class="mut">${GATE?'A passcode is set. Enter a new one to change it.':'No passcode set yet. Family cannot sign in until you set one.'}</div><div class="row"><input id="newpw" type="text" placeholder="New family passcode"><button id="setpw">Set passcode</button></div><div class="mut" id="pwmsg"></div>`;
+  if(!G.length)h+=`<h2>Starting data</h2><div class="mut">No games found. Load the schedule, roster and team records.</div><div class="row"><button id="seedbtn">Load starting data</button></div>`;
+  const rs=grouped(true).map(x=>x[0]);
+  h+=`<h2>Submissions</h2><div class="wrap"><table><tr><th>Player</th>${rs.map(r=>`<th>${R[r]}</th>`).join('')}</tr>${names.map(n=>`<tr><td>${esc(n)}</td>${rs.map(r=>{const t=P[sk(r,n)];return `<td>${t?'<span class="ok">✓</span> <span class="mut">'+when(t)+'</span>':'<span class="mut">–</span>'}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+  h+=`<h2>All picks (admin view)</h2><div class="mut">Live. Shows picks before they are revealed to players.</div>`;
+  for(const [r,gs] of grouped(true)){
+    h+=`<h3 style="margin:12px 0 6px;font-size:.95rem">${R[r]}</h3><div class="wrap"><table><tr><th>Game</th>${names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>`;
+    for(const g of gs){
+      h+=`<tr><td>${esc(g.n)}<div class="mut">${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))}</div></td>`;
+      for(const n of names){const p=pk(g,n);const m=p&&g.w?(p===g.w?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):'';h+=`<td>${p?esc(g[p]||'?')+m:'<span class="mut">–</span>'}</td>`}
+      h+='</tr>';
+    }
+    h+='</table></div>';
+  }
+  h+=`<h2>Open rounds</h2><div class="mut">Players only see checked rounds. Bowl games are always open.</div><div class="row">${['cfp1','cfp2','cfp3','cfp4'].map(r=>`<label style="display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--bd);border-radius:10px"><input type="checkbox" class="ro" data-r="${r}" ${RO.includes(r)?'checked':''}> ${R[r]}</label>`).join('')}</div>`;
+  for(const [r,gs] of grouped(true)){
+    h+=`<h2>${R[r]}</h2><div class="grid">`;
+    for(const g of gs)h+=`<div class="card" data-id="${g.id}"><div class="nm">${esc(g.n)}</div><div class="mut">${when(g.t)}</div><div class="row"><input class="ia" placeholder="Team A" value="${esc(g.a)}"><input class="ib" placeholder="Team B" value="${esc(g.b)}"></div><div class="row"><select class="iw"><option value="">No result yet</option><option value="a" ${g.w==='a'?'selected':''}>Winner: ${esc(tn(g,'a'))}</option><option value="b" ${g.w==='b'?'selected':''}>Winner: ${esc(tn(g,'b'))}</option></select><button class="sv">Save</button></div></div>`;
+    h+='</div>';
+  }
+  const ts=[...new Set(G.flatMap(g=>[g.a,g.b]).filter(Boolean))].sort();
+  h+=`<h2>Team records</h2><div class="mut">Shown on the pick buttons. Format 11-2.</div><div id="recs">${ts.map(t=>`<div class="rl"><span>${esc(t)}</span><input data-t="${esc(t)}" value="${esc(RC[t]||'')}" placeholder="W-L"></div>`).join('')}</div><div class="row"><button id="saverec">Save records</button></div>`;
+  return h;
+}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  try{
+    if(t.id==='gopw'){await tryPass();return}
+    if(t.id==='goadm'){try{await signInWithEmailAndPassword(auth,$('#ae').value.trim(),$('#ap').value)}catch(err){GMSG='Admin sign-in failed.';render()}return}
+    if(t.id==='signout'){ls('fam','');await signOut(auth);AUTH='gate';admin=false;render();return}
+    if(t.id==='setpw'){const v=$('#newpw').value.trim();if(v.length<4){$('#pwmsg').textContent='Use at least 4 characters.';return}
+      const salt=Math.random().toString(36).slice(2);const hash=await sha(salt+v);await db.doc('config/gate').set({salt,hash});$('#newpw').value='';$('#pwmsg').textContent='Passcode saved.';return}
+    if(t.id==='seedbtn'){t.disabled=true;t.textContent='Loading…';await seedData();return}
+    if(t.dataset.tab){tab=t.dataset.tab;render()}
+    else if(t.dataset.g){
+      const g=G.find(x=>x.id===t.dataset.g);if(!g||!me||lk(g)||!rdy(g))return;
+      D[g.id]=t.dataset.s;render();
+    }else if(t.dataset.sub||t.dataset.yes){
+      const r=t.dataset.sub||t.dataset.yes;if(!me)return;
+      const open=G.filter(g=>g.r===r&&rdy(g)&&!lk(g));
+      if(open.some(g=>!ep(g,me))){MSG[r]='Please pick a team in every game before submitting.';CF='';render();return}
+      MSG[r]='';
+      if(t.dataset.sub&&P[sk(r,me)]){CF=r;render();return}
+      CF='';
+      await Promise.all(open.map(g=>db.doc('picks/'+g.id+'__'+slug(me)).set({g:g.id,p:me,s:ep(g,me)})));
+      await db.doc('picks/'+sk(r,me)).set({g:'_sub_'+r,p:me,s:new Date().toISOString()});
+      open.forEach(g=>{delete D[g.id]});render();
+    }else if(t.dataset.no){CF='';render()
+    }else if(t.id==='addn'){
+      const n=$('#newn').value.trim();if(n&&!names.includes(n))await db.doc('settings/roster').set({names:[...names,n]});
+    }else if(t.id==='deln'){await db.doc('settings/roster').set({names:names.slice(0,-1)})}
+    else if(t.id==='saverec'){
+      const r={};document.querySelectorAll('#recs input').forEach(i=>{const v=i.value.trim();if(v)r[i.dataset.t]=v});
+      await db.doc('settings/records').set({r});t.textContent='Saved ✓';setTimeout(()=>t.textContent='Save records',1200);
+    }
+    else if(t.classList.contains('sv')){
+      const c=t.closest('.card');
+      await db.doc('games/'+c.dataset.id).update({a:c.querySelector('.ia').value.trim(),b:c.querySelector('.ib').value.trim(),w:c.querySelector('.iw').value});
+      t.textContent='Saved ✓';setTimeout(()=>t.textContent='Save',1200);
+    }
+  }catch(err){alert&&0;$('#v').insertAdjacentHTML('afterbegin','<p class="bad">Could not save. Try again.</p>')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')tryPass()});
+document.addEventListener('change',async e=>{
+  if(e.target.classList&&e.target.classList.contains('ro')){
+    const o=[...document.querySelectorAll('.ro')].filter(i=>i.checked).map(i=>i.dataset.r);
+    try{await db.doc('settings/rounds').set({open:o})}catch(err){$('#v').insertAdjacentHTML('afterbegin','<p class="bad">Could not save. Try again.</p>')}
+    return;
+  }if(e.target.id==='me'){me=e.target.value;ls('me',me);D={};CF='';render()}});
+
+setInterval(()=>{if(db&&G.length)render()},30000);
+
+let started=false;
+function start(){
+  if(started)return;started=true;
+  const er=()=>{$('#v').innerHTML='<p class="bad">Could not load data. Check your connection and refresh.</p>'};
+  db.collection('games').onSnapshot(s=>{G=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>new Date(x.t)-new Date(y.t));render()},er);
+  db.collection('picks').onSnapshot(s=>{P={};s.docs.forEach(d=>{const x=d.data();P[x.g+'__'+slug(x.p)]=x.s});render()},er);
+  db.doc('settings/records').onSnapshot(s=>{RC=(s.data()||{}).r||{};render()});
+  db.doc('settings/rounds').onSnapshot(s=>{RO=(s.data()||{}).open||['cfp1'];render()});
+  db.doc('settings/roster').onSnapshot(s=>{names=(s.data()||{}).names||[];render()});
+}
+onAuthStateChanged(auth,async u=>{
+  admin=!!u&&!u.isAnonymous&&u.email===ADMIN_EMAIL;
+  if(u){AUTH='in';start();}
+  else if(ls('fam')==='1'){try{await signInAnonymously(auth)}catch(e){AUTH='gate'}}
+  else AUTH='gate';
+  try{const g=await getDoc(doc(fs,'config/gate'));GATE=g.exists()?g.data():null}catch(e){}
+  render();
+});
+</script></body></html>
