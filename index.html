@@ -52,6 +52,34 @@ async function tryPass(){
   try{await signInAnonymously(auth)}catch(e){GMSG='Could not sign in. Try again.';render()}
 }
 function gateHtml(){return `<div class="card" style="max-width:380px;margin:16px auto"><h2 style="margin-top:0">Enter family passcode</h2><input id="pw" type="password" style="width:100%" placeholder="Passcode" autocomplete="off"><div class="row"><button class="team sel" id="gopw" style="flex:1">Enter</button></div><p class="bad">${esc(GMSG)}</p><details><summary class="mut">Admin sign in</summary><div class="row"><input id="ae" type="email" placeholder="Admin email"><input id="ap" type="password" placeholder="Password"></div><div class="row"><button id="goadm">Sign in</button></div></details></div>`}
+function exportData(){
+  const gs=grouped(true).flatMap(([r,g])=>g.map(x=>[r,x]));
+  const picks=[['Round','Game','Kickoff (CT)','Team A','Team B','Winner',...names]];
+  for(const [r,g] of gs)picks.push([R[r],g.n,when(g.t),g.a||'TBD',g.b||'TBD',g.w?g[g.w]:'',...names.map(n=>{const p=pk(g,n);return p?g[p]:''})]);
+  const st=names.map(n=>{const b=score(n,g=>g.r==='bowl'),c=score(n,g=>g.r!=='bowl');return[n,b,c,b+c]}).sort((x,y)=>y[3]-x[3]||x[0].localeCompare(y[0]));
+  const standings=[['Player','Bowls','CFP','Total'],...st];
+  const rs=grouped(true).map(x=>x[0]);
+  const subs=[['Player',...rs.map(r=>R[r]+' submitted')],...names.map(n=>[n,...rs.map(r=>P[sk(r,n)]?when(P[sk(r,n)]):'')])];
+  return{picks,standings,subs};
+}
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function downloadXlsx(){
+  const d=exportData(),stamp=new Date().toISOString().slice(0,10);
+  const X=await import('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.mjs');
+  const wb=X.utils.book_new();
+  const add=(rows,name,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,name)};
+  add(d.picks,'Picks',[20,34,24,20,20,20,...names.map(()=>18)]);
+  add(d.standings,'Standings',[18,8,8,8]);
+  add(d.subs,'Submissions',[18,...d.subs[0].slice(1).map(()=>30)]);
+  const out=X.write(wb,{type:'array',bookType:'xlsx'});
+  saveBlob(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'McManus-Bowl-Picks-'+stamp+'.xlsx');
+}
+function downloadCsv(){
+  const d=exportData(),stamp=new Date().toISOString().slice(0,10);
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\ufeff'+d.picks.map(r=>r.map(q).join(',')).join('\r\n');
+  saveBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),'McManus-Bowl-Picks-'+stamp+'.csv');
+}
 async function doSubmit(r){
   const open=G.filter(g=>g.r===r&&rdy(g)&&!lk(g));
   CF='';CS='';
@@ -157,6 +185,7 @@ function vStand(){
 }
 function vAdmin(){
   let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
+  h+=`<h2>Backup</h2><div class="mut">Download every player's picks, the standings and who has submitted, including picks not yet revealed.</div><div class="row"><button id="dlx">Download Excel (.xlsx)</button><button id="dlc">Download CSV</button></div><div class="mut" id="dlmsg"></div>`;
   h+=`<h2>Account</h2><div class="row"><button id="signout">Sign out of admin</button></div>`;
   h+=`<h2>Family passcode</h2><div class="mut">${GATE?'A passcode is set. Enter a new one to change it.':'No passcode set yet. Family cannot sign in until you set one.'}</div><div class="row"><input id="newpw" type="text" placeholder="New family passcode"><button id="setpw">Set passcode</button></div><div class="mut" id="pwmsg"></div>`;
   if(!G.length)h+=`<h2>Starting data</h2><div class="mut">No games found. Load the schedule, roster and team records.</div><div class="row"><button id="seedbtn">Load starting data</button></div>`;
@@ -190,6 +219,8 @@ document.addEventListener('click',async e=>{
   try{
     if(t.id==='gopw'){await tryPass();return}
     if(t.id==='goadm'){try{await signInWithEmailAndPassword(auth,$('#ae').value.trim(),$('#ap').value)}catch(err){GMSG='Admin sign-in failed.';render()}return}
+    if(t.id==='dlx'){const m=$('#dlmsg');m.textContent='Preparing…';try{await downloadXlsx();m.textContent='Downloaded.'}catch(err){m.textContent='Excel export failed (needs internet access to a library). Try the CSV instead.'}return}
+    if(t.id==='dlc'){downloadCsv();return}
     if(t.id==='signout'){ls('fam','');await signOut(auth);AUTH='gate';admin=false;render();return}
     if(t.id==='setpw'){const v=$('#newpw').value.trim();if(v.length<4){$('#pwmsg').textContent='Use at least 4 characters.';return}
       const salt=Math.random().toString(36).slice(2);const hash=await sha(salt+v);await db.doc('config/gate').set({salt,hash});$('#newpw').value='';$('#pwmsg').textContent='Passcode saved.';return}
