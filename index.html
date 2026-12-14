@@ -69,12 +69,12 @@ async function seedData(){
 }
 
 const R={cfp1:'CFP First Round',cfp2:'CFP Quarterfinals',cfp3:'CFP Semifinals',cfp4:'National Championship',bowl:'Bowl Games'};
-let G=[],P={},D={},CF='',CS='',PN={},MSG={},RC={},RO=['cfp1'],names=[],admin=false,tab='picks',me=ls('me')||'';
+let G=[],P={},D={},CF='',CS='',PN={},MSG={},RC={},RO=['cfp1'],RL=['bowl','cfp1'],names=[],admin=false,tab='picks',me=ls('me')||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
 const st1=g=>!!g.w||Date.now()>=new Date(g.t).getTime();
-const lk=g=>G.some(x=>x.r===g.r&&st1(x));
+const lk=g=>RL.includes(g.r)||G.some(x=>x.r===g.r&&st1(x));
 const rdy=g=>g.a&&g.b;
 const when=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT';
 const pk=(g,n)=>P[g.id+'__'+slug(n)];
@@ -173,6 +173,7 @@ function vAdmin(){
     }
     h+='</table></div>';
   }
+  h+=`<h2>Lock picks</h2><div class="mut">Checked rounds are closed to changes, and everyone's picks for them become visible. Uncheck to reopen.</div><div class="row">${['bowl','cfp1','cfp2','cfp3','cfp4'].map(r=>`<label style="display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--bd);border-radius:10px"><input type="checkbox" class="rl" data-r="${r}" ${RL.includes(r)?'checked':''}> ${R[r]}</label>`).join('')}</div>`;
   h+=`<h2>Open rounds</h2><div class="mut">Players only see checked rounds. Bowl games are always open.</div><div class="row">${['cfp1','cfp2','cfp3','cfp4'].map(r=>`<label style="display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--bd);border-radius:10px"><input type="checkbox" class="ro" data-r="${r}" ${RO.includes(r)?'checked':''}> ${R[r]}</label>`).join('')}</div>`;
   for(const [r,gs] of grouped(true)){
     h+=`<h2>${R[r]}</h2><div class="grid">`;
@@ -230,9 +231,14 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')tryPass()});
 document.addEventListener('change',async e=>{
+  if(e.target.classList&&e.target.classList.contains('rl')){
+    const l=[...document.querySelectorAll('.rl')].filter(i=>i.checked).map(i=>i.dataset.r);
+    try{await db.doc('settings/rounds').set({open:RO,locked:l})}catch(err){$('#v').insertAdjacentHTML('afterbegin','<p class="bad">Could not save. Try again.</p>')}
+    return;
+  }
   if(e.target.classList&&e.target.classList.contains('ro')){
     const o=[...document.querySelectorAll('.ro')].filter(i=>i.checked).map(i=>i.dataset.r);
-    try{await db.doc('settings/rounds').set({open:o})}catch(err){$('#v').insertAdjacentHTML('afterbegin','<p class="bad">Could not save. Try again.</p>')}
+    try{await db.doc('settings/rounds').set({open:o,locked:RL})}catch(err){$('#v').insertAdjacentHTML('afterbegin','<p class="bad">Could not save. Try again.</p>')}
     return;
   }if(e.target.id==='me'){me=e.target.value;ls('me',me);D={};CF='';CS='';render()}});
 
@@ -246,7 +252,7 @@ function start(){
   db.collection('picks').onSnapshot(s=>{P={};s.docs.forEach(d=>{const x=d.data();P[x.g+'__'+slug(x.p)]=x.s});render()},er);
   db.collection('pins').onSnapshot(s=>{PN={};s.docs.forEach(d=>{PN[d.id]=d.data()});render()});
   db.doc('settings/records').onSnapshot(s=>{RC=(s.data()||{}).r||{};render()});
-  db.doc('settings/rounds').onSnapshot(s=>{RO=(s.data()||{}).open||['cfp1'];render()});
+  db.doc('settings/rounds').onSnapshot(s=>{const d=s.data()||{};RO=d.open||['cfp1'];RL=d.locked||['bowl','cfp1'];render()});
   db.doc('settings/roster').onSnapshot(s=>{names=(s.data()||{}).names||[];render()});
 }
 onAuthStateChanged(auth,async u=>{
