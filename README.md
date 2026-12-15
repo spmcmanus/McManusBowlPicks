@@ -21,3 +21,13 @@ Single-page app (`index.html`) backed by Firebase (Firestore + Auth). No build s
 
 ## Updating
 Edit `index.html` and push to `main`; the host redeploys. Results, matchups, records and opening rounds are done in the app's Admin tab, no deploy needed.
+
+## Automatic results
+`.github/workflows/update-results.yml` runs every 15 minutes. `scripts/update-results.mjs` reads final scores from ESPN
+(and College Football Data when `CFBD_API_KEY` is set) and writes winners to Firestore when sources agree.
+It never overwrites a winner you entered by hand, and opens a GitHub issue when it needs attention.
+
+One-time setup (repo Settings > Secrets and variables > Actions > New repository secret):
+- `FIREBASE_SERVICE_ACCOUNT`: the full JSON from Firebase > Project settings > Service accounts > Generate new private key.
+- `CFBD_API_KEY` (optional, recommended): free key from collegefootballdata.com.
+Then Actions > "Update results" > Run workflow to test.

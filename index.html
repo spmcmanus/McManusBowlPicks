@@ -97,7 +97,7 @@ async function seedData(){
 }
 
 const R={cfp1:'CFP First Round',cfp2:'CFP Quarterfinals',cfp3:'CFP Semifinals',cfp4:'National Championship',bowl:'Bowl Games'};
-let G=[],P={},D={},CF='',CS='',PN={},MSG={},RC={},RO=['cfp1'],RL=['bowl','cfp1'],names=[],admin=false,tab='picks',me=ls('me')||'';
+let G=[],P={},D={},CF='',CS='',PN={},MSG={},RC={},RO=['cfp1'],RL=['bowl','cfp1'],AR=null,names=[],admin=false,tab='picks',me=ls('me')||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -199,6 +199,7 @@ function vStand(){
 }
 function vAdmin(){
   let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
+  h+=`<h2>Automatic results</h2>${AR?`<div class="mut">Last check: ${when(AR.ts)} · ${esc(AR.msg||'')}</div>${(AR.applied||[]).slice(-6).map(x=>`<div class="mut ok">✓ ${esc(x)}</div>`).join('')}${(AR.problems||[]).map(x=>`<div class="bad">⚠ ${esc(x)}</div>`).join('')}`:'<div class="mut">Not running yet. Set up the GitHub job (see README).</div>'}`;
   h+=`<h2>Backup</h2><div class="mut">Download every player's picks, the standings and who has submitted, including picks not yet revealed.</div><div class="row"><button id="dlx">Download Excel (.xlsx)</button><button id="dlc">Download CSV</button></div><div class="mut" id="dlmsg"></div>`;
   h+=`<h2>Account</h2><div class="row"><button id="signout">Sign out of admin</button></div>`;
   h+=`<h2>Family passcode</h2><div class="mut">${GATE?'A passcode is set. Enter a new one to change it.':'No passcode set yet. Family cannot sign in until you set one.'}</div><div class="row"><input id="newpw" type="text" placeholder="New family passcode"><button id="setpw">Set passcode</button></div><div class="mut" id="pwmsg"></div>`;
@@ -296,6 +297,7 @@ function start(){
   db.collection('games').onSnapshot(s=>{G=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>new Date(x.t)-new Date(y.t));render()},er);
   db.collection('picks').onSnapshot(s=>{P={};s.docs.forEach(d=>{const x=d.data();P[x.g+'__'+slug(x.p)]=x.s});render()},er);
   db.collection('pins').onSnapshot(s=>{PN={};s.docs.forEach(d=>{PN[d.id]=d.data()});render()});
+  db.doc('config/autoresults').onSnapshot(s=>{AR=s.data()||null;if(admin)render()},()=>{});
   db.doc('settings/records').onSnapshot(s=>{RC=(s.data()||{}).r||{};render()});
   db.doc('settings/rounds').onSnapshot(s=>{const d=s.data()||{};RO=d.open||['cfp1'];RL=d.locked||['bowl','cfp1'];render()});
   db.doc('settings/roster').onSnapshot(s=>{names=(s.data()||{}).names||[];render()});

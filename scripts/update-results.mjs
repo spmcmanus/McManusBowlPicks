@@ -1,0 +1,99 @@
+// Fetches final scores from ESPN (and College Football Data if a key is set),
+// then writes winners into Firestore `games/{id}.w` when sources agree.
+import admin from 'firebase-admin';
+import { resultFor, decide } from './match.mjs';
+
+const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || 'null');
+if (!sa) { console.error('FIREBASE_SERVICE_ACCOUNT secret is missing'); process.exit(1); }
+admin.initializeApp({ credential: admin.credential.cert(sa) });
+const fs = admin.firestore();
+
+const now = Date.now();
+const log = [], problems = [], applied = [];
+const say = m => { console.log(m); log.push(m); };
+
+const snap = await fs.collection('games').get();
+const games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+const pending = games.filter(g => !g.w && g.a && g.b && Date.parse(g.t) < now);
+if (!pending.length) { console.log('Nothing pending.'); await saveStatus('Nothing pending'); process.exit(0); }
+
+const ymd = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+const minK = Math.min(...pending.map(g => Date.parse(g.t))) - 24 * 3600e3;
+const maxK = Math.max(...pending.map(g => Date.parse(g.t))) + 24 * 3600e3;
+
+async function espn() {
+  const url = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=${ymd(minK)}-${ymd(maxK)}&groups=80&limit=400`;
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j.events || []).map(e => {
+    const c = e.competitions?.[0]; if (!c || c.competitors?.length !== 2) return null;
+    const st = e.status?.type || c.status?.type || {};
+    return {
+      start: Date.parse(e.date), completed: !!st.completed && st.name !== 'STATUS_CANCELED' && st.name !== 'STATUS_POSTPONED',
+      teams: c.competitors.map(t => ({ names: [t.team?.displayName, t.team?.shortDisplayName, t.team?.location, t.team?.name ? `${t.team.location} ${t.team.name}` : ''], winner: typeof t.winner === 'boolean' ? t.winner : null })),
+    };
+  }).filter(Boolean);
+}
+
+async function cfbd() {
+  const key = process.env.CFBD_API_KEY; if (!key) return null;
+  const year = new Date(now).getUTCMonth() === 0 ? new Date(now).getUTCFullYear() - 1 : new Date(now).getUTCFullYear();
+  const r = await fetch(`https://api.collegefootballdata.com/games?year=${year}&seasonType=postseason`, { headers: { Authorization: 'Bearer ' + key } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  const pick = (o, a, b) => o[a] ?? o[b];
+  return j.map(g => {
+    const hp = pick(g, 'homePoints', 'home_points'), ap = pick(g, 'awayPoints', 'away_points');
+    const done = !!g.completed && hp != null && ap != null;
+    return {
+      start: Date.parse(pick(g, 'startDate', 'start_date')), completed: done,
+      teams: [
+        { names: [pick(g, 'homeTeam', 'home_team')], winner: done ? hp > ap : null },
+        { names: [pick(g, 'awayTeam', 'away_team')], winner: done ? ap > hp : null },
+      ],
+    };
+  });
+}
+
+const sources = [['espn', espn], ['cfbd', cfbd]];
+const data = {};
+for (const [name, fn] of sources) {
+  try { const ev = await fn(); if (ev) { data[name] = ev; say(`${name}: ${ev.length} events`); } else say(`${name}: not configured`); }
+  catch (e) { say(`${name}: FAILED (${e.message})`); problems.push(`${name} fetch failed: ${e.message}`); }
+}
+const up = Object.keys(data);
+if (!up.length) { problems.push('No score source responded'); await finish(); }
+
+for (const g of pending) {
+  const kick = Date.parse(g.t);
+  const votes = up.map(s => ({ source: s, result: resultFor(g, data[s], kick) }));
+  const found = votes.filter(v => v.result !== 'none');
+  const d = decide({ votes: found, sourcesUp: found.length, nowMs: now, kickMs: kick });
+  const label = `${g.n}: ${g.a} vs ${g.b}`;
+  if (!found.length) {
+    say(`UNMATCHED ${label}`);
+    if (now - kick > 6 * 3600e3) problems.push(`No source found a match for ${label}. Enter it manually or check team names.`);
+  } else if (d.action === 'apply') {
+    await fs.doc('games/' + g.id).update({ w: d.winner, wa: 'auto', wt: new Date().toISOString() });
+    applied.push(`${label} -> ${d.winner === 'a' ? g.a : g.b} (${d.why})`); say(`APPLIED ${label} -> ${d.winner} (${d.why})`);
+  } else if (d.action === 'conflict') {
+    problems.push(`CONFLICT ${label}: ${d.why}`); say(`CONFLICT ${label}: ${d.why}`);
+  } else say(`wait ${label}: ${d.why}`);
+}
+await finish();
+
+async function saveStatus(msg) {
+  await fs.doc('config/autoresults').set({ ts: new Date().toISOString(), msg, applied, problems });
+}
+async function finish() {
+  await saveStatus(`${applied.length} applied, ${problems.length} need attention`);
+  if (problems.length && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
+    const api = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues`;
+    const h = { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, 'Content-Type': 'application/json', Accept: 'application/vnd.github+json' };
+    const open = await (await fetch(api + '?state=open&per_page=50', { headers: h })).json();
+    if (Array.isArray(open) && !open.some(i => i.title.startsWith('Results need attention'))) {
+      await fetch(api, { method: 'POST', headers: h, body: JSON.stringify({ title: 'Results need attention', body: problems.map(p => '- ' + p).join('\n') + '\n\nEnter these in the Admin tab, then close this issue.' }) });
+    }
+  }
+  process.exit(0);
+}
