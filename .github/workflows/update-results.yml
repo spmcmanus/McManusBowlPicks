@@ -1,7 +1,8 @@
 name: Update results
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # Every 15 min, 11am-2am Central (17:00-07:59 UTC), December and January only
+    - cron: '*/15 0-7,17-23 * 12,1 *'
   workflow_dispatch:
 concurrency:
   group: update-results
