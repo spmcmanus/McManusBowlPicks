@@ -22,17 +22,32 @@ const minK = Math.min(...pending.map(g => Date.parse(g.t))) - 24 * 3600e3;
 const maxK = Math.max(...pending.map(g => Date.parse(g.t))) + 24 * 3600e3;
 
 async function espn() {
-  const url = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=${ymd(minK)}-${ymd(maxK)}&groups=80&limit=400`;
-  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
-  const j = await r.json();
-  return (j.events || []).map(e => {
-    const c = e.competitions?.[0]; if (!c || c.competitors?.length !== 2) return null;
-    const st = e.status?.type || c.status?.type || {};
-    return {
-      start: Date.parse(e.date), completed: !!st.completed && st.name !== 'STATUS_CANCELED' && st.name !== 'STATUS_POSTPONED',
-      teams: c.competitors.map(t => ({ names: [t.team?.displayName, t.team?.shortDisplayName, t.team?.location, t.team?.name ? `${t.team.location} ${t.team.name}` : ''], winner: typeof t.winner === 'boolean' ? t.winner : null })),
-    };
-  }).filter(Boolean);
+  const base = 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard';
+  // one request per calendar day (UTC), simplest form ESPN accepts; try variants until one works
+  const days = [];
+  for (let t = minK; t <= maxK && days.length < 10; t += 24 * 3600e3) days.push(ymd(t));
+  const variants = d => [`?dates=${d}&groups=80&limit=300`, `?dates=${d}&groups=80`, `?dates=${d}`];
+  const events = [], seen = new Set();
+  for (const d of [...new Set(days)]) {
+    let ok = false, lastErr = '';
+    for (const q of variants(d)) {
+      const r = await fetch(base + q, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; McManusBowlPicks)', Accept: 'application/json' } });
+      if (!r.ok) { lastErr = `HTTP ${r.status} for ${q}: ${(await r.text()).slice(0, 200)}`; console.log('espn try failed: ' + lastErr); continue; }
+      const j = await r.json(); ok = true;
+      for (const e of (j.events || [])) {
+        if (seen.has(e.id)) continue; seen.add(e.id);
+        const c = e.competitions?.[0]; if (!c || c.competitors?.length !== 2) continue;
+        const st = e.status?.type || c.status?.type || {};
+        events.push({
+          start: Date.parse(e.date), completed: !!st.completed && st.name !== 'STATUS_CANCELED' && st.name !== 'STATUS_POSTPONED',
+          teams: c.competitors.map(t => ({ names: [t.team?.displayName, t.team?.shortDisplayName, t.team?.location, t.team?.name ? `${t.team.location} ${t.team.name}` : ''], winner: typeof t.winner === 'boolean' ? t.winner : null })),
+        });
+      }
+      break;
+    }
+    if (!ok) throw new Error(lastErr || 'no response');
+  }
+  return events;
 }
 
 async function cfbd() {
