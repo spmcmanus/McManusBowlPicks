@@ -123,7 +123,7 @@ function render(){
   if(a&&['INPUT','SELECT'].includes(a.tagName)&&tab==='admin')return;
   if(AUTH!=='in'){$('#nav').innerHTML='';$('#v').innerHTML=AUTH==='loading'?'Loading…':gateHtml();return}
   if(admin&&!G.length&&!forced){forced=true;tab='admin'}
-  const tabs=[['picks','My Picks'],['all','Everyone'],['stand','Standings & Results'],['hist','History']];
+  const tabs=[['picks','My Picks'],['all','Picks Grid'],['stand','Standings & Results'],['hist','History']];
   if(admin)tabs.push(['admin','Admin']);
   $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   if(!G.length&&!admin){$('#v').innerHTML='No games loaded yet.';return}
