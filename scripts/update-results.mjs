@@ -1,7 +1,7 @@
 // Fetches final scores from ESPN (and College Football Data if a key is set),
 // then writes winners into Firestore `games/{id}.w` when sources agree.
 import admin from 'firebase-admin';
-import { resultFor, decide } from './match.mjs';
+import { resultFor, scoreFor, decide } from './match.mjs';
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || 'null');
 if (!sa) { console.error('FIREBASE_SERVICE_ACCOUNT secret is missing'); process.exit(1); }
@@ -15,11 +15,14 @@ const say = m => { console.log(m); log.push(m); };
 const snap = await fs.collection('games').get();
 const games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 const pending = games.filter(g => !g.w && g.a && g.b && Date.parse(g.t) < now);
-if (!pending.length) { console.log('Nothing pending.'); await saveStatus('Nothing pending'); process.exit(0); }
+// completed games that have a winner but no stored score yet (recent only)
+const backfill = games.filter(g => g.w && g.sa == null && g.a && g.b && Date.parse(g.t) < now && now - Date.parse(g.t) < 5 * 24 * 3600e3);
+const watch = [...pending, ...backfill];
+if (!watch.length) { console.log('Nothing pending.'); await saveStatus('Nothing pending'); process.exit(0); }
 
 const ymd = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
-const minK = Math.min(...pending.map(g => Date.parse(g.t))) - 24 * 3600e3;
-const maxK = Math.max(...pending.map(g => Date.parse(g.t))) + 24 * 3600e3;
+const minK = Math.min(...watch.map(g => Date.parse(g.t))) - 24 * 3600e3;
+const maxK = Math.max(...watch.map(g => Date.parse(g.t))) + 24 * 3600e3;
 
 async function espn() {
   const base = 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard';
@@ -40,7 +43,7 @@ async function espn() {
         const st = e.status?.type || c.status?.type || {};
         events.push({
           start: Date.parse(e.date), completed: !!st.completed && st.name !== 'STATUS_CANCELED' && st.name !== 'STATUS_POSTPONED',
-          teams: c.competitors.map(t => ({ names: [t.team?.displayName, t.team?.shortDisplayName, t.team?.location, t.team?.name ? `${t.team.location} ${t.team.name}` : ''], winner: typeof t.winner === 'boolean' ? t.winner : null })),
+          teams: c.competitors.map(t => ({ names: [t.team?.displayName, t.team?.shortDisplayName, t.team?.location, t.team?.name ? `${t.team.location} ${t.team.name}` : ''], winner: typeof t.winner === 'boolean' ? t.winner : null, score: t.score })),
         });
       }
       break;
@@ -63,8 +66,8 @@ async function cfbd() {
     return {
       start: Date.parse(pick(g, 'startDate', 'start_date')), completed: done,
       teams: [
-        { names: [pick(g, 'homeTeam', 'home_team')], winner: done ? hp > ap : null },
-        { names: [pick(g, 'awayTeam', 'away_team')], winner: done ? ap > hp : null },
+        { names: [pick(g, 'homeTeam', 'home_team')], winner: done ? hp > ap : null, score: done ? hp : null },
+        { names: [pick(g, 'awayTeam', 'away_team')], winner: done ? ap > hp : null, score: done ? ap : null },
       ],
     };
   });
@@ -87,7 +90,7 @@ async function ncaa() {
       events.push({
         start: epoch ? epoch * 1000 : Date.parse(g.startDate || ''),
         completed: String(g.gameState || '').toLowerCase() === 'final',
-        teams: [g.home, g.away].map(t => ({ names: nm(t), winner: typeof t.winner === 'boolean' ? t.winner : null })),
+        teams: [g.home, g.away].map(t => ({ names: nm(t), winner: typeof t.winner === 'boolean' ? t.winner : null, score: t.score })),
       });
     }
   }
@@ -104,6 +107,22 @@ for (const [name, fn] of sources) {
 const up = Object.keys(data);
 if (!up.length) { problems.push('No score source responded'); await finish(); }
 
+// First reported score (in our a/b order) that is consistent with the winner
+function bestScore(g, kick, winner) {
+  for (const s of up) {
+    const sc = scoreFor(g, data[s], kick);
+    if (sc && sc.a !== sc.b && (sc.a > sc.b ? 'a' : 'b') === winner) return sc;
+  }
+  return null;
+}
+
+for (const g of backfill) {
+  const kick = Date.parse(g.t);
+  const sc = bestScore(g, kick, g.w);
+  if (sc) { await fs.doc('games/' + g.id).update({ sa: sc.a, sb: sc.b }); say(`SCORE ${g.n}: ${g.a} ${sc.a} - ${g.b} ${sc.b}`); }
+  else say(`no score found yet for ${g.n}`);
+}
+
 for (const g of pending) {
   const kick = Date.parse(g.t);
   const votes = up.map(s => ({ source: s, result: resultFor(g, data[s], kick) }));
@@ -114,8 +133,9 @@ for (const g of pending) {
     say(`UNMATCHED ${label}`);
     if (now - kick > 6 * 3600e3) problems.push(`No source found a match for ${label}. Enter it manually or check team names.`);
   } else if (d.action === 'apply') {
-    await fs.doc('games/' + g.id).update({ w: d.winner, wa: 'auto', wt: new Date().toISOString() });
-    applied.push(`${label} -> ${d.winner === 'a' ? g.a : g.b} (${d.why})`); say(`APPLIED ${label} -> ${d.winner} (${d.why})`);
+    const sc = bestScore(g, kick, d.winner);
+    await fs.doc('games/' + g.id).update({ w: d.winner, wa: 'auto', wt: new Date().toISOString(), ...(sc ? { sa: sc.a, sb: sc.b } : {}) });
+    applied.push(`${label} -> ${d.winner === 'a' ? g.a : g.b}${sc ? ` ${sc.a}-${sc.b}` : ''} (${d.why})`); say(`APPLIED ${label} -> ${d.winner} (${d.why})`);
   } else if (d.action === 'conflict') {
     problems.push(`CONFLICT ${label}: ${d.why}`); say(`CONFLICT ${label}: ${d.why}`);
   } else say(`wait ${label}: ${d.why}`);

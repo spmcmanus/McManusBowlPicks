@@ -15,7 +15,7 @@ button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1
 nav button{flex:1;min-width:90px}nav button.on,.team.sel{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
-.nm{font-weight:600}.mut{color:var(--mut);font-size:.85rem}
+.res{padding:8px 0;border-bottom:1px solid var(--bd,#ddd)}.nm{font-weight:600}.mut{color:var(--mut);font-size:.85rem}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .team{min-height:56px;line-height:1.25}.rec{display:block;font-size:.78rem;opacity:.8;font-weight:400}.rl{display:flex;gap:8px;align-items:center;margin:4px 0}.rl span{flex:1}.rl input{width:90px}.team.win{outline:3px solid var(--ok)}.team:disabled{opacity:.75}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
@@ -123,7 +123,7 @@ function render(){
   if(a&&['INPUT','SELECT'].includes(a.tagName)&&tab==='admin')return;
   if(AUTH!=='in'){$('#nav').innerHTML='';$('#v').innerHTML=AUTH==='loading'?'Loading…':gateHtml();return}
   if(admin&&!G.length&&!forced){forced=true;tab='admin'}
-  const tabs=[['picks','My Picks'],['all','Everyone'],['stand','Standings'],['hist','History']];
+  const tabs=[['picks','My Picks'],['all','Everyone'],['stand','Standings & Results'],['hist','History']];
   if(admin)tabs.push(['admin','Admin']);
   $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   if(!G.length&&!admin){$('#v').innerHTML='No games loaded yet.';return}
@@ -195,7 +195,15 @@ function vHist(){
 function vStand(){
   const rows=recs();
   const done=vis().filter(g=>g.w).length;let rk=0,prev=null;
-  return `<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':''}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div>`;
+  return `<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':''}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div>${resultsList()}`;
+}
+function resultsList(){
+  const ds=vis().filter(g=>g.w).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
+  if(!ds.length)return '<h2>Results</h2><p class="mut">No games have finished yet.</p>';
+  const row=g=>{const w=g.w,l=w==='a'?'b':'a',hs=g.sa!=null&&g.sb!=null;
+    const line=hs?`<b>${esc(tn(g,w))} ${g['s'+w]}</b>, ${esc(tn(g,l))} ${g['s'+l]}`:`<b>${esc(tn(g,w))}</b> over ${esc(tn(g,l))}`;
+    return `<div class="res"><div>${line}</div><div class="mut">${esc(g.n)} · ${when(g.t)}</div></div>`};
+  return `<h2>Results</h2><div class="mut">Final scores, most recent first.</div>${ds.map(row).join('')}`;
 }
 function vAdmin(){
   let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
@@ -221,7 +229,7 @@ function vAdmin(){
   h+=`<h2>Open rounds</h2><div class="mut">Players only see checked rounds. Bowl games are always open.</div><div class="row">${['cfp1','cfp2','cfp3','cfp4'].map(r=>`<label style="display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--bd);border-radius:10px"><input type="checkbox" class="ro" data-r="${r}" ${RO.includes(r)?'checked':''}> ${R[r]}</label>`).join('')}</div>`;
   for(const [r,gs] of grouped(true)){
     h+=`<h2>${R[r]}</h2><div class="grid">`;
-    for(const g of gs)h+=`<div class="card" data-id="${g.id}"><div class="nm">${esc(g.n)}</div><div class="mut">${when(g.t)}</div><div class="row"><input class="ia" placeholder="Team A" value="${esc(g.a)}"><input class="ib" placeholder="Team B" value="${esc(g.b)}"></div><div class="row"><select class="iw"><option value="">No result yet</option><option value="a" ${g.w==='a'?'selected':''}>Winner: ${esc(tn(g,'a'))}</option><option value="b" ${g.w==='b'?'selected':''}>Winner: ${esc(tn(g,'b'))}</option></select><button class="sv">Save</button></div></div>`;
+    for(const g of gs)h+=`<div class="card" data-id="${g.id}"><div class="nm">${esc(g.n)}</div><div class="mut">${when(g.t)}</div><div class="row"><input class="ia" placeholder="Team A" value="${esc(g.a)}"><input class="ib" placeholder="Team B" value="${esc(g.b)}"></div><div class="row"><select class="iw"><option value="">No result yet</option><option value="a" ${g.w==='a'?'selected':''}>Winner: ${esc(tn(g,'a'))}</option><option value="b" ${g.w==='b'?'selected':''}>Winner: ${esc(tn(g,'b'))}</option></select><button class="sv">Save</button></div><div class="row"><input class="isa" type="number" inputmode="numeric" placeholder="Score ${esc(tn(g,'a'))}" value="${g.sa??''}"><input class="isb" type="number" inputmode="numeric" placeholder="Score ${esc(tn(g,'b'))}" value="${g.sb??''}"></div></div>`;
     h+='</div>';
   }
   const ts=[...new Set(G.flatMap(g=>[g.a,g.b]).filter(Boolean))].sort();
@@ -270,7 +278,7 @@ document.addEventListener('click',async e=>{
     }
     else if(t.classList.contains('sv')){
       const c=t.closest('.card');
-      await db.doc('games/'+c.dataset.id).update({a:c.querySelector('.ia').value.trim(),b:c.querySelector('.ib').value.trim(),w:c.querySelector('.iw').value});
+      await db.doc('games/'+c.dataset.id).update({a:c.querySelector('.ia').value.trim(),b:c.querySelector('.ib').value.trim(),w:c.querySelector('.iw').value,...(()=>{const x=c.querySelector('.isa').value,y=c.querySelector('.isb').value;return x!==''&&y!==''?{sa:+x,sb:+y}:{}})()});
       t.textContent='Saved ✓';setTimeout(()=>t.textContent='Save',1200);
     }
   }catch(err){alert&&0;$('#v').insertAdjacentHTML('afterbegin','<p class="bad">Could not save. Try again.</p>')}
