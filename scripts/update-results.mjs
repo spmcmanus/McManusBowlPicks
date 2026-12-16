@@ -70,7 +70,32 @@ async function cfbd() {
   });
 }
 
-const sources = [['espn', espn], ['cfbd', cfbd]];
+async function ncaa() {
+  // Free community mirror of ncaa.com scoreboard JSON (https://github.com/henrygd/ncaa-api)
+  const base = 'https://ncaa-api.henrygd.me/scoreboard/football/fbs/';
+  const yr = new Date(now).getUTCMonth() === 0 ? new Date(now).getUTCFullYear() - 1 : new Date(now).getUTCFullYear();
+  const paths = ['current/all-conf', `${yr}/P/all-conf`];
+  const events = [], seen = new Set(); let any = false, lastErr = '';
+  for (const p of paths) {
+    const r = await fetch(base + p, { headers: { Accept: 'application/json' } });
+    if (!r.ok) { lastErr = `HTTP ${r.status} for ${p}`; console.log('ncaa try failed: ' + lastErr); continue; }
+    const j = await r.json(); any = true;
+    for (const w of (j.games || [])) {
+      const g = w.game || w; if (!g || !g.home || !g.away || seen.has(g.gameID)) continue; seen.add(g.gameID);
+      const nm = t => [t.names?.full, t.names?.short, t.names?.seo?.replace(/-/g, ' ')];
+      const epoch = Number(g.startTimeEpoch);
+      events.push({
+        start: epoch ? epoch * 1000 : Date.parse(g.startDate || ''),
+        completed: String(g.gameState || '').toLowerCase() === 'final',
+        teams: [g.home, g.away].map(t => ({ names: nm(t), winner: typeof t.winner === 'boolean' ? t.winner : null })),
+      });
+    }
+  }
+  if (!any) throw new Error(lastErr || 'no response');
+  return events;
+}
+
+const sources = [['espn', espn], ['cfbd', cfbd], ['ncaa', ncaa]];
 const data = {};
 for (const [name, fn] of sources) {
   try { const ev = await fn(); if (ev) { data[name] = ev; say(`${name}: ${ev.length} events`); } else say(`${name}: not configured`); }
