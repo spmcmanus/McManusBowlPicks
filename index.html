@@ -203,7 +203,7 @@ function vHist(){
 function vStand(){
   const rows=recs();
   const done=vis().filter(g=>g.w).length;let rk=0,prev=null;
-  return `<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':''}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div>${resultsList()}`;
+  return `<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':''}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div>${resultsList()}${nextUp()}`;
 }
 function resultsList(){
   const ds=vis().filter(g=>g.w).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
@@ -212,6 +212,17 @@ function resultsList(){
     const line=hs?`<b>${esc(tn(g,w))} ${g['s'+w]}</b>, ${esc(tn(g,l))} ${g['s'+l]}`:`<b>${esc(tn(g,w))}</b> over ${esc(tn(g,l))}`;
     return `<div class="res"><div>${line}</div><div class="mut">${esc(g.n)} · ${when(g.t)}</div></div>`};
   return `<h2>Results</h2><div class="mut">Final scores, most recent first.</div>${ds.map(row).join('')}`;
+}
+function nextUp(){
+  const day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+  const today=day(Date.now());
+  const up=vis().filter(g=>!g.w&&g.t&&day(g.t)>=today).sort((x,y)=>Date.parse(x.t)-Date.parse(y.t));
+  if(!up.length)return '';
+  const d=day(up[0].t),gs=up.filter(g=>day(g.t)===d);
+  const label=d===today?'Today':new Date(up[0].t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'long',month:'short',day:'numeric'});
+  const r=t=>RC[t]?` <span class="mut">(${esc(RC[t])})</span>`:'';
+  const tm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})+' CT';
+  return `<h2>Next Up · ${label}</h2>${gs.map(g=>`<div class="res"><div><b>${esc(tn(g,'a'))}</b>${r(g.a)} vs <b>${esc(tn(g,'b'))}</b>${r(g.b)}</div><div class="mut">${esc(g.n)} · ${tm(g.t)}</div></div>`).join('')}`;
 }
 function vAdmin(){
   let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
