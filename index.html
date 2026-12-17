@@ -23,6 +23,7 @@ button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1
 nav button{flex:1;min-width:90px}nav button.on,.team.sel{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.pk{display:inline-block;padding:4px 8px;margin:2px 0;border-radius:8px}.pk.right{background:rgba(31,122,61,.18)}.pk.wrong{background:rgba(179,38,30,.15)}
 .res{padding:8px 0;border-bottom:1px solid var(--bd,#ddd)}.nm{font-weight:600}.mut{color:var(--mut);font-size:.85rem}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .team{min-height:56px;line-height:1.25}.rec{display:block;font-size:.78rem;opacity:.8;font-weight:400}.rl{display:flex;gap:8px;align-items:center;margin:4px 0}.rl span{flex:1}.rl input{width:90px}.team.win{outline:3px solid var(--ok)}.team:disabled{opacity:.75}
@@ -180,7 +181,7 @@ function vAll(){
       for(const n of names){
         const p=pk(g,n);let c;
         if(!lk(g))c=p?'🔒':'–';else if(!p)c='<span class="mut">–</span>';
-        else{const t=esc(g[p]),m=g.w?(p===g.w?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):'';c=t+m}
+        else{const t=esc(g[p]),m=g.w?(p===g.w?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):'',k=g.w?(p===g.w?'pk right':'pk wrong'):'';c=k?`<span class="${k}">${t}${m}</span>`:t}
         h+=`<td>${c}</td>`;
       }
       h+='</tr>';
