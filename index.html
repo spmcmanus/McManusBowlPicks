@@ -148,7 +148,9 @@ const ep=(g,n)=>D[g.id]??pk(g,n);
 function vPicks(){
   let h=`<div class="row"><select id="me"><option value="">Who are you?</option>${names.map(n=>`<option ${n===me?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
   if(!me)return h+'<p class="mut">Choose your name to make picks. All times are Central.</p>';
-  for(const [r,gs] of grouped()){
+  // rounds still open for picks first, locked rounds after (stable order otherwise)
+  const order=grouped().map((x,i)=>[x,i,lk(x[1][0])?1:0]).sort((u,v)=>u[2]-v[2]||u[1]-v[1]).map(x=>x[0]);
+  for(const [r,gs] of order){
     const sub=P[sk(r,me)],open=gs.filter(g=>rdy(g)&&!lk(g)),dirty=open.some(g=>D[g.id]&&D[g.id]!==pk(g,me));
     const have=open.filter(g=>ep(g,me)).length;
     h+=`<h2>${R[r]}</h2><div class="grid">`;
