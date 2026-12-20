@@ -24,6 +24,7 @@ nav button{flex:1;min-width:90px}nav button.on,.team.sel{background:var(--ac);co
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
 .st{table-layout:fixed;width:100%;min-width:300px}.st th:first-child,.st td:first-child{width:40%;text-align:left}.st th:not(:first-child),.st td:not(:first-child){width:20%;text-align:center}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ac);color:var(--acx);border-radius:12px;padding:12px 14px;margin:0 0 12px}.banner button{background:var(--acx);color:var(--ac);border-color:transparent;font-weight:600}
 .pk{display:inline-block;padding:4px 8px;margin:2px 0;border-radius:8px}.pk.right{background:rgba(31,122,61,.18)}.pk.wrong{background:rgba(179,38,30,.15)}
 .res{padding:8px 0;border-bottom:1px solid var(--bd,#ddd)}.nm{font-weight:600}.mut{color:var(--mut);font-size:.85rem}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -202,10 +203,15 @@ function vHist(){
   h+=`<h2>Season by season</h2><div class="wrap"><table><tr><th>Season</th><th>Games</th>${names2.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${[...HIST.seasons].reverse().map(s=>`<tr><td>${esc(s.y)}</td><td>${s.g}</td>${names2.map(n=>{const r=s.r[n];return r?`<td class="${s.c.includes(n)?'champ':''}">${r[0]}-${r[1]}${s.c.includes(n)?' 🏆':''}</td>`:'<td class="mut">–</td>'}).join('')}</tr>`).join('')}</table></div><p class="mut">Gold cells mark each season's winner (ties shared).</p>`;
   return h;
 }
+function banner(){
+  const rs=['cfp2','cfp3','cfp4'].filter(r=>isOpen(r)&&!lk({r})).map(r=>[r,G.filter(g=>g.r===r)]).filter(([r,gs])=>gs.length&&gs.every(rdy));
+  return rs.map(([r,gs])=>{const f=gs.slice().sort((x,y)=>Date.parse(x.t)-Date.parse(y.t))[0];
+    return `<div class="banner"><div><b>🏈 ${esc(R[r])} are open for picks!</b><div class="mut" style="color:inherit;opacity:.85">Picks lock when the first game kicks off: ${when(f.t)}</div></div><button data-tab="picks">Make picks</button></div>`}).join('');
+}
 function vStand(){
   const rows=recs();
   const done=vis().filter(g=>g.w).length;let rk=0,prev=null;
-  return `<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':''}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div>${nextUp()}${resultsList()}`;
+  return `${banner()}<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div>${nextUp()}${resultsList()}`;
 }
 function resultsList(){
   const ds=vis().filter(g=>g.w).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
@@ -247,6 +253,8 @@ function vAdmin(){
     h+='</table></div>';
   }
   h+=`<h2>Lock picks</h2><div class="mut">Checked rounds are closed to changes, and everyone's picks for them become visible. Uncheck to reopen.</div><div class="row">${['bowl','cfp1','cfp2','cfp3','cfp4'].map(r=>`<label style="display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--bd);border-radius:10px"><input type="checkbox" class="rl" data-r="${r}" ${RL.includes(r)?'checked':''}> ${R[r]}</label>`).join('')}</div>`;
+  const qf=G.find(g=>g.id==='c21');
+  if(qf&&(!qf.a||!RO.includes('cfp2')))h+=`<h2>Quarterfinals</h2><div class="mut">Sets the four matchups (Utah–Miami, Notre Dame–Iowa, Wake Forest–Texas, Georgia–BYU) and opens the round for picks.</div><div class="row"><button id="qfbtn">Set up and open Quarterfinals</button></div><div class="mut" id="qfmsg"></div>`;
   h+=`<h2>Open rounds</h2><div class="mut">Players only see checked rounds. Bowl games are always open.</div><div class="row">${['cfp1','cfp2','cfp3','cfp4'].map(r=>`<label style="display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--bd);border-radius:10px"><input type="checkbox" class="ro" data-r="${r}" ${RO.includes(r)?'checked':''}> ${R[r]}</label>`).join('')}</div>`;
   for(const [r,gs] of grouped(true)){
     h+=`<h2>${R[r]}</h2><div class="grid">`;
@@ -268,6 +276,11 @@ document.addEventListener('click',async e=>{
     if(t.id==='signout'){ls('fam','');await signOut(auth);AUTH='gate';admin=false;render();return}
     if(t.id==='setpw'){const v=$('#newpw').value.trim();if(v.length<4){$('#pwmsg').textContent='Use at least 4 characters.';return}
       const salt=Math.random().toString(36).slice(2);const hash=await sha(salt+v);await db.doc('config/gate').set({salt,hash});$('#newpw').value='';$('#pwmsg').textContent='Passcode saved.';return}
+    if(t.id==='qfbtn'){t.disabled=true;t.textContent='Setting up…';
+      try{for(const [id,a] of Object.entries({c21:'Miami',c22:'Iowa',c23:'Texas',c24:'BYU'}))await db.doc('games/'+id).update({a});
+        await db.doc('settings/rounds').set({open:[...new Set([...RO,'cfp2'])],locked:RL.filter(r=>r!=='cfp2')});}
+      catch(err){t.disabled=false;t.textContent='Set up and open Quarterfinals';$('#qfmsg').textContent='Could not save. Try again.';return}
+      return}
     if(t.id==='seedbtn'){t.disabled=true;t.textContent='Loading…';await seedData();return}
     if(t.dataset.tab){tab=t.dataset.tab;render()}
     else if(t.dataset.g){
