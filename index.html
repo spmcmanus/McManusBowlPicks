@@ -213,7 +213,7 @@ function banner(){
 function vStand(){
   const rows=recs();
   const done=vis().filter(g=>g.w).length;let rk=0,prev=null;
-  return `${banner()}<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round &nbsp; <span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
+  return `${banner()}<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round<br><span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
 }
 function resultsList(){
   const ds=vis().filter(g=>g.w).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
