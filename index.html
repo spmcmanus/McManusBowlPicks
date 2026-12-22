@@ -25,6 +25,7 @@ nav button{flex:1;min-width:90px}nav button.on,.team.sel{background:var(--ac);co
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
 .st{table-layout:fixed;width:100%;min-width:300px}.st th:first-child,.st td:first-child{width:40%;text-align:left}.st th:not(:first-child),.st td:not(:first-child){width:20%;text-align:center}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ac);color:var(--acx);border-radius:12px;padding:12px 14px;margin:0 0 12px}.banner button{background:var(--acx);color:var(--ac);border-color:transparent;font-weight:600}
+.tm{margin:1px 0}.who{margin-left:8px}.ini{display:inline-block;min-width:22px;text-align:center;font-size:.72rem;font-weight:600;padding:1px 5px;margin:1px 3px 1px 0;border-radius:6px;background:var(--bd);color:var(--tx)}
 .pk{display:inline-block;padding:4px 8px;margin:2px 0;border-radius:8px}.pk.right{background:rgba(31,122,61,.18)}.pk.wrong{background:rgba(179,38,30,.15)}
 .res{padding:8px 0;border-bottom:1px solid var(--bd,#ddd)}.nm{font-weight:600}.mut{color:var(--mut);font-size:.85rem}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -238,7 +239,11 @@ function nextUp(){
   const label=d===today?'Today':new Date(up[0].t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'long',month:'short',day:'numeric'});
   const r=t=>RC[t]?` <span class="mut">(${esc(RC[t])})</span>`:'';
   const tm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})+' CT';
-  return `<h2>Next Up · ${label}</h2>${gs.map(g=>`<div class="res"><div><b>${esc(tn(g,'a'))}</b>${r(g.a)} vs <b>${esc(tn(g,'b'))}</b>${r(g.b)}</div><div class="mut">${esc(g.n)} · ${tm(g.t)}</div></div>`).join('')}`;
+  const INI={Sharon:'SK',Shean:'SP',Paige:'PG',Patrick:'PV'},ini=n=>INI[n]||n[0].toUpperCase();
+  // who picked a side; only shown once the round is locked (picks are hidden before that)
+  const who=(g,side)=>lk(g)?names.filter(n=>pk(g,n)===side).map(n=>`<span class="ini" title="${esc(n)}">${ini(n)}</span>`).join(''):'';
+  const line=(g,side)=>`<div class="tm"><b>${esc(tn(g,side))}</b>${r(g[side])}<span class="who">${who(g,side)}</span></div>`;
+  return `<h2>Next Up · ${label}</h2>${gs.map(g=>`<div class="res">${line(g,'a')}${line(g,'b')}<div class="mut">${esc(g.n)} · ${tm(g.t)}</div></div>`).join('')}`;
 }
 function vAdmin(){
   let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
