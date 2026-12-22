@@ -36,6 +36,7 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
 :root{--alt:#ececec}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--alt:#2b2820}}
 tr.alt td,tr.alt td:first-child{background:var(--alt)}
 td.champ{background:#fbe9a6!important;font-weight:700;color:#5a4300}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) td.champ{background:#5a4a12!important;color:#ffe9a0}}
+.prog{margin:0 0 10px}.prog .lb{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:4px}.prog .tr{height:12px;border-radius:6px;background:var(--bd);overflow:hidden}.prog .fl{height:100%;background:var(--ac);border-radius:6px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.row input{flex:1;min-width:110px}
 </style></head><body><main>
 <h1>🏈 McManus Bowl Picks 2026–27</h1>
@@ -210,10 +211,15 @@ function banner(){
   return rs.map(([r,gs])=>{const f=gs.slice().sort((x,y)=>Date.parse(x.t)-Date.parse(y.t))[0];
     return `<div class="banner"><div><b>🏈 ${esc(R[r])} are open for picks!</b><div class="mut" style="color:inherit;opacity:.85">Picks lock when the first game kicks off: ${when(f.t)}</div></div><button data-tab="picks">Make picks</button></div>`}).join('');
 }
+const CFP_TOTAL=11; // full CFP bracket, counted even before later rounds are loaded or opened
+function progress(){
+  const total=CFP_TOTAL+G.filter(g=>g.r==='bowl').length,done=G.filter(g=>g.w).length,pct=Math.min(100,Math.round(done/total*100));
+  return `<div class="prog"><div class="lb"><span><b>${done} of ${total}</b> games complete</span><span class="mut">${pct}%</span></div><div class="tr" role="progressbar" aria-label="Games complete" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><div class="fl" style="width:${pct}%"></div></div></div>`;
+}
 function vStand(){
   const rows=recs();
-  const done=vis().filter(g=>g.w).length;let rk=0,prev=null;
-  return `${banner()}<p class="mut">${done} of ${vis().length} games decided · records shown as wins-losses (a missed pick counts as a loss)</p><div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round<br><span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
+  let rk=0,prev=null;
+  return `${banner()}<p class="mut">Records shown as wins-losses (a missed pick counts as a loss)</p>${progress()}<div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round<br><span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
 }
 function resultsList(){
   const ds=vis().filter(g=>g.w).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
