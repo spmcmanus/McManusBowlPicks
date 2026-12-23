@@ -136,6 +136,9 @@ const vis=()=>G.filter(g=>isOpen(g.r));
 const grouped=all=>Object.keys(R).filter(r=>all||isOpen(r)).map(r=>[r,G.filter(g=>g.r===r)]).filter(x=>x[1].length);
 const tn=(g,s)=>g[s]||'TBD';
 const INI={Sharon:'SK',Shean:'SP',Paige:'PG',Patrick:'PV'},ini=n=>INI[n]||n[0].toUpperCase();
+// one fixed color per player: [background, text]. Players not listed fall back to the neutral badge.
+const PC={Carter:['#4a6a8f','#fff'],John:['#d0965a','#1b1b1b'],Kelle:['#74577f','#fff'],Laura:['#e5d08c','#1b1b1b'],Maya:['#dba6aa','#1b1b1b'],Paige:['#7fb0a8','#1b1b1b'],Patrick:['#7d5f45','#fff'],Quinn:['#a3b57c','#1b1b1b'],Sharon:['#c5bbd8','#1b1b1b'],Shean:['#8f3a42','#fff'],Trent:['#686d73','#fff']};
+const chip=n=>`<span class="ini" title="${esc(n)}"${PC[n]?` style="background:${PC[n][0]};color:${PC[n][1]}"`:''}>${esc(ini(n))}</span>`;
 const rc=t=>RC[t]?`<span class="rec">${esc(RC[t])}</span>`:'';
 
 function render(){
@@ -203,9 +206,9 @@ function gridRow(g,alt){
 function gameCard(g){
   const L=lk(g),hs=g.sa!=null&&g.sb!=null;
   const side=x=>{const on=names.filter(n=>pk(g,n)===x);
-    return `<div class="sd ${g.w?(g.w===x?'right':'wrong'):''}"><div class="sdt"><b>${esc(tn(g,x))}</b>${g.w?(hs?` ${esc(g['s'+x])}`:'')+(g.w===x?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):''}</div>${L?`<div>${on.map(n=>`<span class="ini" title="${esc(n)}">${ini(n)}</span>`).join('')||'<span class="mut">No one</span>'}</div>`:''}</div>`};
+    return `<div class="sd ${g.w?(g.w===x?'right':'wrong'):''}"><div class="sdt"><b>${esc(tn(g,x))}</b>${g.w?(hs?` ${esc(g['s'+x])}`:'')+(g.w===x?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):''}</div>${L?`<div>${on.map(chip).join('')||'<span class="mut">No one</span>'}</div>`:''}</div>`};
   const none=L?names.filter(n=>!pk(g,n)):[];
-  return `<div class="card"><div class="mut">${hm(g.t)} · ${esc(g.n)}</div><div class="teams">${side('a')}${side('b')}</div>${L?(none.length?`<div class="mut" style="margin-top:6px">No pick: ${none.map(ini).join(', ')}</div>`:''):'<div class="mut" style="margin-top:6px">🔒 Picks show when this round locks</div>'}</div>`;
+  return `<div class="card"><div class="mut">${hm(g.t)} · ${esc(g.n)}</div><div class="teams">${side('a')}${side('b')}</div>${L?(none.length?`<div class="mut" style="margin-top:6px">No pick: ${none.map(chip).join('')}</div>`:''):'<div class="mut" style="margin-top:6px">🔒 Picks show when this round locks</div>'}</div>`;
 }
 function vAll(){
   // current = undecided games plus everything played today; older finished games go in the collapsed section
@@ -215,7 +218,7 @@ function vAll(){
   const tog=done.length?`<button class="tog" data-done="${open?0:1}" aria-expanded="${open}">${open?'▾':'▸'} Completed games (${done.length})</button>`:'';
   let h=`<div class="seg" role="group" aria-label="View">${[['grid','Grid'],['cards','Cards']].map(([k,l])=>`<button data-gv="${k}" class="${gview===k?'on':''}" aria-pressed="${gview===k}">${l}</button>`).join('')}</div>`;
   h+=`<p class="mut">All times Central.${vis().some(g=>!lk(g))?' 🔒 = picks hidden until that round locks.':''}</p>`;
-  const key=`<p class="mut key">${names.map(n=>`<b>${ini(n)}</b> ${esc(n)}`).join(' · ')}</p>`;
+  const key=`<p class="mut key">${names.map(n=>gview==='cards'?`<span style="white-space:nowrap;margin-right:8px">${chip(n)}${esc(n)}</span>`:`<b>${ini(n)}</b> ${esc(n)}`).join(gview==='cards'?' ':' · ')}</p>`;
   if(gview==='cards'){
     const list=gs=>{let o='',d='';for(const g of gs){const k=dayKey(g.t);if(k!==d){o+=(d?'</div>':'')+`<h2>${dayName(g.t)}</h2><div class="grid">`;d=k}o+=gameCard(g)}return o+(d?'</div>':'')};
     return h+list(cur)+(tog?`<div style="margin-top:18px">${tog}</div>`:'')+(open?list(done):'')+key;
@@ -252,7 +255,7 @@ function progress(){
 function vStand(){
   const rows=recs();
   let rk=0,prev=null;
-  return `${banner()}<p class="mut">Records shown as wins-losses (a missed pick counts as a loss)</p>${progress()}<div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round<br><span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
+  return `${banner()}<p class="mut">Records shown as wins-losses (a missed pick counts as a loss)</p>${progress()}<div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${chip(x.n)}${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round<br><span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
 }
 function resultsList(){
   const ds=vis().filter(g=>g.w).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
@@ -282,7 +285,7 @@ function nextUp(){
   const d=day(up[0].t),gs=up.filter(g=>day(g.t)===d);
   const label=d===today?'Today':new Date(up[0].t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'long',month:'short',day:'numeric'});
   // who picked a side; only shown once the round is locked (picks are hidden before that)
-  const who=(g,side)=>lk(g)?names.filter(n=>pk(g,n)===side).map(n=>`<span class="ini" title="${esc(n)}">${ini(n)}</span>`).join(''):'';
+  const who=(g,side)=>lk(g)?names.filter(n=>pk(g,n)===side).map(chip).join(''):'';
   const line=(g,side)=>`<div class="tm">${esc(tn(g,side))}: <span class="who">${who(g,side)||'<span class="mut">none</span>'}</span></div>`;
   return `<h2>Next Up · ${label}</h2>${gs.map(g=>`<div class="res"><div><b>${esc(tn(g,'a'))}</b>${r(g.a)} vs <b>${esc(tn(g,'b'))}</b>${r(g.b)}</div><div class="mut">${esc(g.n)} · ${tm(g.t)}</div>${lk(g)?line(g,'a')+line(g,'b'):''}</div>`).join('')}${sched(gs)}`;
 }
