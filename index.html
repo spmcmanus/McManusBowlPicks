@@ -37,6 +37,12 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
 :root{--alt:#ececec}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--alt:#2b2820}}
 tr.alt td,tr.alt td:first-child{background:var(--alt)}
 td.champ{background:#fbe9a6!important;font-weight:700;color:#5a4300}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) td.champ{background:#5a4a12!important;color:#ffe9a0}}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--card)}.seg button{border:0;border-radius:0;padding:8px 18px;background:none}.seg button.on{background:var(--ac);color:var(--acx)}
+.gw{border:1px solid var(--bd);border-radius:12px;background:var(--card);--g:200px;--c:69px}.gh{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;overflow:hidden;border-radius:12px 12px 0 0;background:var(--card);box-shadow:0 2px 4px rgba(0,0,0,.12)}.gb{overflow-x:auto;border-radius:0 0 12px 12px}
+.pg{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:.8rem;min-width:calc(var(--g) + var(--n)*var(--c))}.pg .c0{width:var(--g)}.pg th,.pg td{white-space:normal;text-align:center;padding:5px 3px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}.pg th:first-child,.pg td:first-child{text-align:left;padding-left:8px;z-index:1}.pg td:not(:first-child){font-size:.74rem;letter-spacing:-.01em;padding:5px 2px}.pg .pk{padding:3px 3px;margin:0}.pg .mut{font-size:.75rem}.gm{font-weight:600}.el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg .dy td{padding:5px 8px;font-weight:600;color:var(--ac)}.pg .dy span,.pg .tog{position:sticky;left:8px}.pg .tg td{padding:8px}.tog{font-weight:600}.sn,.konly{display:none}
+.sd{border:1px solid var(--bd);border-radius:10px;padding:8px}.sd.right{background:rgba(31,122,61,.18)}.sd.wrong{background:rgba(179,38,30,.10)}.sdt{margin-bottom:4px;line-height:1.25}
+@media(max-width:700px){.gw{--g:124px;--c:64px}.pg{font-size:.75rem}.pg td:not(:first-child){font-size:.7rem}.fn{display:none}.sn{display:inline}.konly{display:block}}
 .prog{margin:0 0 10px}.prog .lb{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:4px}.prog .tr{height:12px;border-radius:6px;background:var(--bd);overflow:hidden}.prog .fl{height:100%;background:var(--ac);border-radius:6px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.row input{flex:1;min-width:110px}
 </style></head><body><main>
@@ -128,6 +134,7 @@ const isOpen=r=>r==='bowl'||RO.includes(r);
 const vis=()=>G.filter(g=>isOpen(g.r));
 const grouped=all=>Object.keys(R).filter(r=>all||isOpen(r)).map(r=>[r,G.filter(g=>g.r===r)]).filter(x=>x[1].length);
 const tn=(g,s)=>g[s]||'TBD';
+const INI={Sharon:'SK',Shean:'SP',Paige:'PG',Patrick:'PV'},ini=n=>INI[n]||n[0].toUpperCase();
 const rc=t=>RC[t]?`<span class="rec">${esc(RC[t])}</span>`:'';
 
 function render(){
@@ -142,6 +149,7 @@ function render(){
   if(!G.length&&!admin){$('#v').innerHTML='No games loaded yet.';return}
 
   $('#v').innerHTML=({picks:vPicks,all:vAll,stand:vStand,hist:vHist,admin:vAdmin}[tab])();
+  const gb=$('.gb');if(gb&&gx){gb.scrollLeft=gx;$('.gh').scrollLeft=gx}
 }
 const $=s=>document.querySelector(s);
 
@@ -176,26 +184,48 @@ function vPicks(){
   }
   return h;
 }
-function vAll(){
-  let h='<p class="mut">Picks stay hidden (🔒) until the first game of each round kicks off, then all picks are shown.</p>';
-  for(const [r,gs] of grouped()){
-    h+=`<h2>${R[r]}</h2><div class="wrap"><table><tr><th>Game</th>${names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>`;
-    let pd='',alt=0;
-    for(const g of gs){
-      const dk=new Date(g.t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});if(pd&&dk!==pd)alt=1-alt;pd=dk;
-      h+=`<tr class="${alt?'alt':''}"><td>${esc(g.n)}<div class="mut">${when(g.t)}</div><div class="mut">${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))}</div></td>`;
-      for(const n of names){
-        const p=pk(g,n);let c;
-        if(!lk(g))c=p?'🔒':'–';else if(!p)c='<span class="mut">–</span>';
-        else{const t=esc(AB[g[p]]||g[p]),m=g.w?(p===g.w?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):'',k=g.w?(p===g.w?'pk right':'pk wrong'):'';c=k?`<span class="${k}">${t}${m}</span>`:t}
-        h+=`<td>${c}</td>`;
-      }
-      h+='</tr>';
-    }
-    h+='</table></div>';
+let gview=ls('gv')==='cards'?'cards':'grid',showDone=null,gx=0;
+const dayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+const dayName=t=>(dayKey(t)===dayKey(Date.now())?'Today · ':'')+new Date(t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric'});
+const hm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'});
+function gridRow(g,alt){
+  let h=`<tr class="${alt?'alt':''}"><td><div class="gm">${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))}</div><div class="mut el" title="${esc(g.n)}">${hm(g.t)} · ${esc(g.n)}</div></td>`;
+  for(const n of names){
+    const p=pk(g,n);let c;
+    if(!lk(g))c=p?'🔒':'–';else if(!p)c='<span class="mut">–</span>';
+    else{const t=esc(AB[g[p]]||g[p]),ok=p===g.w;c=g.w?`<span class="pk ${ok?'right':'wrong'}">${t} <span class="${ok?'ok':'bad'}">${ok?'✓':'✗'}</span></span>`:t}
+    h+=`<td>${c}</td>`;
   }
-  return h;
+  return h+'</tr>';
 }
+function gameCard(g){
+  const L=lk(g),hs=g.sa!=null&&g.sb!=null;
+  const side=x=>{const on=names.filter(n=>pk(g,n)===x);
+    return `<div class="sd ${g.w?(g.w===x?'right':'wrong'):''}"><div class="sdt"><b>${esc(tn(g,x))}</b>${g.w?(hs?` ${esc(g['s'+x])}`:'')+(g.w===x?' <span class="ok">✓</span>':' <span class="bad">✗</span>'):''}</div>${L?`<div>${on.map(n=>`<span class="ini" title="${esc(n)}">${ini(n)}</span>`).join('')||'<span class="mut">No one</span>'}</div>`:''}</div>`};
+  const none=L?names.filter(n=>!pk(g,n)):[];
+  return `<div class="card"><div class="mut">${hm(g.t)} · ${esc(g.n)}</div><div class="teams">${side('a')}${side('b')}</div>${L?(none.length?`<div class="mut" style="margin-top:6px">No pick: ${none.map(ini).join(', ')}</div>`:''):'<div class="mut" style="margin-top:6px">🔒 Picks show when this round locks</div>'}</div>`;
+}
+function vAll(){
+  // current = undecided games plus everything played today; older finished games go in the collapsed section
+  const today=dayKey(Date.now()),old=g=>g.w&&dayKey(g.t)<today;
+  const cur=vis().filter(g=>!old(g)),done=vis().filter(old).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
+  const open=showDone??!cur.length;
+  const tog=done.length?`<button class="tog" data-done="${open?0:1}" aria-expanded="${open}">${open?'▾':'▸'} Completed games (${done.length})</button>`:'';
+  let h=`<div class="seg" role="group" aria-label="View">${[['grid','Grid'],['cards','Cards']].map(([k,l])=>`<button data-gv="${k}" class="${gview===k?'on':''}" aria-pressed="${gview===k}">${l}</button>`).join('')}</div>`;
+  h+=`<p class="mut">All times Central.${vis().some(g=>!lk(g))?' 🔒 = picks hidden until that round locks.':''}</p>`;
+  const key=`<p class="mut key">${names.map(n=>`<b>${ini(n)}</b> ${esc(n)}`).join(' · ')}</p>`;
+  if(gview==='cards'){
+    const list=gs=>{let o='',d='';for(const g of gs){const k=dayKey(g.t);if(k!==d){o+=(d?'</div>':'')+`<h2>${dayName(g.t)}</h2><div class="grid">`;d=k}o+=gameCard(g)}return o+(d?'</div>':'')};
+    return h+list(cur)+(tog?`<div style="margin-top:18px">${tog}</div>`:'')+(open?list(done):'')+key;
+  }
+  const rows=gs=>{let o='',d='',alt=1;for(const g of gs){const k=dayKey(g.t);if(k!==d){d=k;alt=1-alt;o+=`<tr class="dy ${alt?'alt':''}"><td colspan="${names.length+1}"><span>${dayName(g.t)}</span></td></tr>`}o+=gridRow(g,alt)}return o};
+  const cols=`<colgroup><col class="c0">${names.map(()=>'<col class="c1">').join('')}</colgroup>`,sz=`style="--n:${names.length}"`;
+  h+=`<div class="gw"><div class="gh"><table class="pg" ${sz}>${cols}<tr><th>Game</th>${names.map(n=>`<th title="${esc(n)}"><span class="fn">${esc(n)}</span><span class="sn">${ini(n)}</span></th>`).join('')}</tr></table></div>`;
+  h+=`<div class="gb"><table class="pg" ${sz}>${cols}${rows(cur)}${tog?`<tr class="tg"><td colspan="${names.length+1}">${tog}</td></tr>`:''}${open?rows(done):''}</table></div></div>`;
+  return h+`<div class="konly">${key}</div>`;
+}
+// the frozen name row follows the grid's sideways scroll
+document.addEventListener('scroll',e=>{const b=e.target;if(b.classList&&b.classList.contains('gb')){gx=b.scrollLeft;const t=$('.gh');if(t)t.scrollLeft=gx}},true);
 const subd=n=>{const rs=grouped().map(x=>x[0]);return rs.length>0&&rs.every(r=>P[sk(r,n)])};
 const HIST={"players": ["John", "Kelle", "Laura", "Sharon", "Shean", "Trent", "Patrick", "Quinn", "Carter", "Paige", "Maya"], "seasons": [{"y": "2000-2001", "g": 25, "r": {"John": [14, 11], "Kelle": [11, 14], "Laura": [11, 14], "Sharon": [13, 12], "Shean": [17, 8], "Trent": [15, 10]}, "c": ["Shean"]}, {"y": "2001-2002", "g": 25, "r": {"John": [15, 10], "Kelle": [17, 8], "Laura": [15, 10], "Sharon": [11, 14], "Shean": [15, 10], "Trent": [16, 9]}, "c": ["Kelle"]}, {"y": "2002-2003", "g": 28, "r": {"John": [10, 18], "Kelle": [17, 11], "Laura": [11, 17], "Sharon": [13, 15], "Shean": [14, 14], "Trent": [12, 16]}, "c": ["Kelle"]}, {"y": "2003-2004", "g": 28, "r": {"John": [16, 12], "Kelle": [13, 15], "Laura": [16, 12], "Sharon": [12, 16], "Shean": [11, 17], "Trent": [16, 12]}, "c": ["John", "Laura", "Trent"]}, {"y": "2004-2005", "g": 28, "r": {"John": [19, 9], "Kelle": [18, 10], "Laura": [16, 12], "Sharon": [16, 12], "Shean": [16, 12], "Trent": [19, 9]}, "c": ["John", "Trent"]}, {"y": "2005-2006", "g": 28, "r": {"John": [13, 15], "Kelle": [16, 12], "Laura": [17, 11], "Sharon": [12, 16], "Shean": [19, 9], "Trent": [19, 9]}, "c": ["Shean", "Trent"]}, {"y": "2006-2007", "g": 32, "r": {"John": [20, 12], "Kelle": [13, 19], "Sharon": [22, 10], "Shean": [20, 12], "Trent": [20, 12], "Patrick": [18, 14]}, "c": ["Sharon"]}, {"y": "2007-2008", "g": 32, "r": {"John": [22, 10], "Kelle": [15, 17], "Sharon": [18, 14], "Shean": [19, 13], "Trent": [22, 10], "Patrick": [19, 13]}, "c": ["John", "Trent"]}, {"y": "2008-2009", "g": 34, "r": {"John": [19, 15], "Kelle": [16, 18], "Sharon": [13, 21], "Shean": [14, 20], "Trent": [21, 13], "Patrick": [13, 21]}, "c": ["Trent"]}, {"y": "2009-2010", "g": 34, "r": {"John": [20, 14], "Shean": [22, 12], "Trent": [20, 14], "Patrick": [17, 17], "Quinn": [12, 22], "Carter": [20, 14]}, "c": ["Shean"]}, {"y": "2010-2011", "g": 35, "r": {"John": [16, 19], "Kelle": [20, 15], "Shean": [17, 18], "Trent": [15, 20], "Patrick": [19, 16], "Quinn": [17, 18]}, "c": ["Kelle"]}, {"y": "2011-2012", "g": 35, "r": {"John": [20, 15], "Kelle": [14, 21], "Shean": [19, 16], "Trent": [16, 19], "Patrick": [22, 13], "Quinn": [19, 16]}, "c": ["Patrick"]}, {"y": "2012-2013", "g": 35, "r": {"John": [24, 11], "Shean": [22, 13], "Trent": [20, 15], "Patrick": [22, 13], "Quinn": [22, 13]}, "c": ["John"]}, {"y": "2013-2014", "g": 35, "r": {"John": [13, 22], "Kelle": [17, 18], "Sharon": [16, 19], "Shean": [16, 19], "Trent": [18, 17], "Patrick": [21, 14], "Quinn": [18, 17]}, "c": ["Patrick"]}, {"y": "2014-2015", "g": 39, "r": {"John": [24, 15], "Kelle": [19, 20], "Laura": [18, 21], "Sharon": [15, 24], "Shean": [15, 24], "Trent": [18, 21], "Patrick": [22, 17], "Quinn": [20, 19], "Carter": [14, 25], "Paige": [13, 26]}, "c": ["John"]}, {"y": "2015-2016", "g": 39, "r": {"John": [24, 15], "Kelle": [17, 22], "Sharon": [14, 25], "Shean": [20, 19], "Trent": [20, 19], "Patrick": [18, 21], "Quinn": [15, 24], "Carter": [13, 26], "Paige": [16, 23]}, "c": ["John"]}, {"y": "2016-2017", "g": 41, "r": {"John": [21, 20], "Kelle": [18, 23], "Sharon": [15, 26], "Shean": [15, 26], "Trent": [16, 25], "Patrick": [16, 25], "Quinn": [20, 21], "Carter": [22, 19], "Paige": [19, 22]}, "c": ["Carter"]}, {"y": "2017-2018", "g": 40, "r": {"John": [17, 23], "Kelle": [23, 17], "Sharon": [17, 23], "Shean": [24, 16], "Trent": [18, 22], "Patrick": [16, 24], "Quinn": [16, 24], "Carter": [17, 23], "Paige": [18, 22]}, "c": ["Shean"]}, {"y": "2018-2019", "g": 39, "r": {"John": [23, 16], "Kelle": [23, 16], "Sharon": [26, 13], "Shean": [27, 12], "Trent": [21, 18], "Patrick": [18, 21], "Quinn": [20, 19], "Carter": [26, 13], "Paige": [21, 18]}, "c": ["Shean"]}, {"y": "2019-2020", "g": 40, "r": {"John": [27, 13], "Kelle": [26, 14], "Sharon": [23, 17], "Shean": [25, 15], "Trent": [20, 20], "Patrick": [22, 18], "Quinn": [27, 13], "Carter": [26, 14], "Paige": [23, 17]}, "c": ["John", "Quinn"]}, {"y": "2020-2021", "g": 26, "r": {"John": [17, 9], "Kelle": [17, 9], "Sharon": [12, 14], "Shean": [16, 10], "Trent": [14, 12], "Patrick": [15, 11], "Quinn": [14, 12], "Carter": [14, 12], "Paige": [14, 12]}, "c": ["John", "Kelle"]}, {"y": "2021-2022", "g": 38, "r": {"John": [20, 18], "Kelle": [23, 15], "Sharon": [22, 16], "Shean": [25, 13], "Trent": [23, 15], "Patrick": [24, 14], "Quinn": [24, 14], "Carter": [20, 18], "Paige": [18, 20]}, "c": ["Shean"]}, {"y": "2022-2023", "g": 42, "r": {"John": [24, 18], "Kelle": [20, 22], "Sharon": [17, 25], "Shean": [20, 22], "Trent": [23, 19], "Patrick": [23, 19], "Quinn": [22, 20], "Carter": [27, 15], "Paige": [28, 14]}, "c": ["Paige"]}, {"y": "2023-2024", "g": 42, "r": {"John": [19, 23], "Kelle": [19, 23], "Sharon": [22, 20], "Shean": [23, 19], "Trent": [22, 20], "Patrick": [24, 18], "Quinn": [21, 21], "Carter": [20, 22], "Paige": [18, 24]}, "c": ["Patrick"]}, {"y": "2024-2025", "g": 46, "r": {"John": [26, 20], "Kelle": [31, 15], "Sharon": [29, 17], "Shean": [26, 20], "Trent": [28, 18], "Patrick": [26, 20], "Quinn": [29, 17], "Carter": [27, 19], "Paige": [26, 20], "Maya": [23, 23]}, "c": ["Kelle"]}, {"y": "2025-2026", "g": 46, "r": {"John": [28, 18], "Kelle": [28, 18], "Sharon": [29, 17], "Shean": [21, 25], "Trent": [27, 19], "Patrick": [30, 16], "Quinn": [23, 23], "Carter": [23, 23], "Paige": [28, 18], "Maya": [28, 18]}, "c": ["Patrick"]}]};
 function vHist(){
@@ -239,7 +269,6 @@ function nextUp(){
   const label=d===today?'Today':new Date(up[0].t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'long',month:'short',day:'numeric'});
   const r=t=>RC[t]?` <span class="mut">(${esc(RC[t])})</span>`:'';
   const tm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})+' CT';
-  const INI={Sharon:'SK',Shean:'SP',Paige:'PG',Patrick:'PV'},ini=n=>INI[n]||n[0].toUpperCase();
   // who picked a side; only shown once the round is locked (picks are hidden before that)
   const who=(g,side)=>lk(g)?names.filter(n=>pk(g,n)===side).map(n=>`<span class="ini" title="${esc(n)}">${ini(n)}</span>`).join(''):'';
   const line=(g,side)=>`<div class="tm">${esc(tn(g,side))}: <span class="who">${who(g,side)||'<span class="mut">none</span>'}</span></div>`;
@@ -295,6 +324,8 @@ document.addEventListener('click',async e=>{
       catch(err){t.disabled=false;t.textContent='Set up and open Quarterfinals';$('#qfmsg').textContent='Could not save. Try again.';return}
       return}
     if(t.id==='seedbtn'){t.disabled=true;t.textContent='Loading…';await seedData();return}
+    if(t.dataset.gv){gview=t.dataset.gv;ls('gv',gview);render();return}
+    if(t.dataset.done){showDone=t.dataset.done==='1';render();return}
     if(t.dataset.tab){tab=t.dataset.tab;render()}
     else if(t.dataset.g){
       const g=G.find(x=>x.id===t.dataset.g);if(!g||!me||lk(g)||!rdy(g))return;
