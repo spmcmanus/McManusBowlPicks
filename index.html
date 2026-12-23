@@ -39,8 +39,9 @@ tr.alt td,tr.alt td:first-child{background:var(--alt)}
 td.champ{background:#fbe9a6!important;font-weight:700;color:#5a4300}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) td.champ{background:#5a4a12!important;color:#ffe9a0}}
 .seg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--card)}.seg button{border:0;border-radius:0;padding:8px 18px;background:none}.seg button.on{background:var(--ac);color:var(--acx)}
 .gw{border:1px solid var(--bd);border-radius:12px;background:var(--card);--g:200px;--c:69px}.gh{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;overflow:hidden;border-radius:12px 12px 0 0;background:var(--card);box-shadow:0 2px 4px rgba(0,0,0,.12)}.gb{overflow-x:auto;border-radius:0 0 12px 12px}
-.pg{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:.8rem;min-width:calc(var(--g) + var(--n)*var(--c))}.pg .c0{width:var(--g)}.pg th,.pg td{white-space:normal;text-align:center;padding:5px 3px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}.pg th:first-child,.pg td:first-child{text-align:left;padding-left:8px;z-index:1}.pg td:not(:first-child){font-size:.74rem;letter-spacing:-.01em;padding:5px 2px}.pg .pk{padding:3px 3px;margin:0}.pg .mut{font-size:.75rem}.gm{font-weight:600}.el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:.8rem;min-width:calc(var(--g) + var(--n)*var(--c))}.pg .c0{width:var(--g)}.pg th,.pg td{white-space:normal;text-align:center;padding:5px 3px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}.pg th:first-child,.pg td:first-child{text-align:left;padding-left:8px;z-index:1}.pg td:not(:first-child){font-size:.74rem;letter-spacing:-.01em;padding:5px 2px}.pg .pk{padding:3px 3px;margin:0}.pg .mut{font-size:.75rem}.gm{font-weight:600}
 .pg .dy td{padding:5px 8px;font-weight:600;color:var(--ac)}.pg .dy span,.pg .tog{position:sticky;left:8px}.pg .tg td{padding:8px}.tog{font-weight:600}.sn,.konly{display:none}
+.sday{margin-top:14px;font-weight:600;color:var(--ac);font-size:.9rem}
 .sd{border:1px solid var(--bd);border-radius:10px;padding:8px}.sd.right{background:rgba(31,122,61,.18)}.sd.wrong{background:rgba(179,38,30,.10)}.sdt{margin-bottom:4px;line-height:1.25}
 @media(max-width:700px){.gw{--g:124px;--c:64px}.pg{font-size:.75rem}.pg td:not(:first-child){font-size:.7rem}.fn{display:none}.sn{display:inline}.konly{display:block}}
 .prog{margin:0 0 10px}.prog .lb{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:4px}.prog .tr{height:12px;border-radius:6px;background:var(--bd);overflow:hidden}.prog .fl{height:100%;background:var(--ac);border-radius:6px}
@@ -184,12 +185,13 @@ function vPicks(){
   }
   return h;
 }
-let gview=ls('gv')==='cards'?'cards':'grid',showDone=null,gx=0;
+let gview=ls('gv')==='cards'?'cards':'grid',showDone=null,showSched=false,gx=0;
 const dayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
 const dayName=t=>(dayKey(t)===dayKey(Date.now())?'Today · ':'')+new Date(t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric'});
 const hm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'});
+const ab=t=>AB[t]||t;
 function gridRow(g,alt){
-  let h=`<tr class="${alt?'alt':''}"><td><div class="gm">${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))}</div><div class="mut el" title="${esc(g.n)}">${hm(g.t)} · ${esc(g.n)}</div></td>`;
+  let h=`<tr class="${alt?'alt':''}"><td><div class="gm" title="${esc(tn(g,'a'))} vs ${esc(tn(g,'b'))} · ${esc(g.n)}">${esc(ab(tn(g,'a')))} vs ${esc(ab(tn(g,'b')))}</div></td>`;
   for(const n of names){
     const p=pk(g,n);let c;
     if(!lk(g))c=p?'🔒':'–';else if(!p)c='<span class="mut">–</span>';
@@ -264,15 +266,25 @@ function nextUp(){
   const day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
   const today=day(Date.now());
   const up=vis().filter(g=>!g.w&&g.t&&day(g.t)>=today).sort((x,y)=>Date.parse(x.t)-Date.parse(y.t));
-  if(!up.length)return '';
-  const d=day(up[0].t),gs=up.filter(g=>day(g.t)===d);
-  const label=d===today?'Today':new Date(up[0].t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'long',month:'short',day:'numeric'});
   const r=t=>RC[t]?` <span class="mut">(${esc(RC[t])})</span>`:'';
   const tm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})+' CT';
+  const sched=shown=>{
+    const rest=G.filter(g=>!g.w&&g.t&&day(g.t)>=today&&!shown.includes(g)).sort((x,y)=>Date.parse(x.t)-Date.parse(y.t));
+    if(!rest.length)return '';
+    let o=`<button class="tog" style="margin-top:10px" data-sched="${showSched?0:1}" aria-expanded="${showSched}">${showSched?'▾':'▸'} Remaining schedule (${rest.length} ${rest.length===1?'game':'games'})</button>`,k='';
+    if(showSched)for(const g of rest){
+      if(day(g.t)!==k){k=day(g.t);o+=`<div class="sday">${dayName(g.t)}</div>`}
+      o+=`<div class="res"><div>${g.a||g.b?`<b>${esc(tn(g,'a'))}</b>${r(g.a)} vs <b>${esc(tn(g,'b'))}</b>${r(g.b)}`:'<b>Teams TBD</b>'}</div><div class="mut">${esc(g.n)} · ${tm(g.t)}</div></div>`;
+    }
+    return o;
+  };
+  if(!up.length){const o=sched([]);return o?'<h2>Next Up</h2>'+o:''}
+  const d=day(up[0].t),gs=up.filter(g=>day(g.t)===d);
+  const label=d===today?'Today':new Date(up[0].t).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'long',month:'short',day:'numeric'});
   // who picked a side; only shown once the round is locked (picks are hidden before that)
   const who=(g,side)=>lk(g)?names.filter(n=>pk(g,n)===side).map(n=>`<span class="ini" title="${esc(n)}">${ini(n)}</span>`).join(''):'';
   const line=(g,side)=>`<div class="tm">${esc(tn(g,side))}: <span class="who">${who(g,side)||'<span class="mut">none</span>'}</span></div>`;
-  return `<h2>Next Up · ${label}</h2>${gs.map(g=>`<div class="res"><div><b>${esc(tn(g,'a'))}</b>${r(g.a)} vs <b>${esc(tn(g,'b'))}</b>${r(g.b)}</div><div class="mut">${esc(g.n)} · ${tm(g.t)}</div>${lk(g)?line(g,'a')+line(g,'b'):''}</div>`).join('')}`;
+  return `<h2>Next Up · ${label}</h2>${gs.map(g=>`<div class="res"><div><b>${esc(tn(g,'a'))}</b>${r(g.a)} vs <b>${esc(tn(g,'b'))}</b>${r(g.b)}</div><div class="mut">${esc(g.n)} · ${tm(g.t)}</div>${lk(g)?line(g,'a')+line(g,'b'):''}</div>`).join('')}${sched(gs)}`;
 }
 function vAdmin(){
   let h=`<h2>Players</h2><div class="mut">${names.map(esc).join(', ')||'None yet'}</div><div class="row"><input id="newn" placeholder="Add a name"><button id="addn">Add</button><button id="deln">Remove last</button></div>`;
@@ -325,6 +337,7 @@ document.addEventListener('click',async e=>{
       return}
     if(t.id==='seedbtn'){t.disabled=true;t.textContent='Loading…';await seedData();return}
     if(t.dataset.gv){gview=t.dataset.gv;ls('gv',gview);render();return}
+    if(t.dataset.sched){showSched=t.dataset.sched==='1';render();return}
     if(t.dataset.done){showDone=t.dataset.done==='1';render();return}
     if(t.dataset.tab){tab=t.dataset.tab;render()}
     else if(t.dataset.g){
