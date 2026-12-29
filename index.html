@@ -122,6 +122,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
 const st1=g=>!!g.w||Date.now()>=new Date(g.t).getTime();
+// rounds closed for good, whatever the Admin lock boxes say
+const DONE=['bowl','cfp1','cfp2'];
+// is there anything a player can still pick?
+const canPick=()=>vis().some(g=>rdy(g)&&!lk(g));
 const lk=g=>RL.includes(g.r)||G.some(x=>x.r===g.r&&st1(x));
 const rdy=g=>g.a&&g.b;
 const when=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT';
@@ -147,7 +151,8 @@ function render(){
   if(a&&['INPUT','SELECT'].includes(a.tagName)&&tab==='admin')return;
   if(AUTH!=='in'){$('#nav').innerHTML='';$('#v').innerHTML=AUTH==='loading'?'Loading…':gateHtml();return}
   if(admin&&!G.length&&!forced){forced=true;tab='admin'}
-  const tabs=[['stand','Standings & Results'],['all','Picks Grid'],['picks','My Picks'],['hist','History']];
+  const cp=canPick();if(tab==='picks'&&!cp&&G.length)tab='stand';
+  const tabs=[['stand','Standings & Results'],['all','Picks Grid'],...(cp?[['picks','My Picks']]:[]),['hist','History']];
   if(admin)tabs.push(['admin','Admin']);
   $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   if(!G.length&&!admin){$('#v').innerHTML='No games loaded yet.';return}
@@ -402,7 +407,7 @@ function start(){
   db.doc('config/autoresults').onSnapshot(s=>{AR=s.data()||null;if(admin)render()},()=>{});
   db.doc('settings/records').onSnapshot(s=>{RC=(s.data()||{}).r||{};render()});
   db.doc('settings/abbr').onSnapshot(s=>{AB=(s.data()||{}).a||{};render()},()=>{});
-  db.doc('settings/rounds').onSnapshot(s=>{const d=s.data()||{};RO=d.open||['cfp1'];RL=d.locked||['bowl','cfp1'];render()});
+  db.doc('settings/rounds').onSnapshot(s=>{const d=s.data()||{};RO=d.open||['cfp1'];RL=[...new Set([...(d.locked||['bowl','cfp1']),...DONE])];render()});
   db.doc('settings/roster').onSnapshot(s=>{names=(s.data()||{}).names||[];render()});
 }
 onAuthStateChanged(auth,async u=>{
