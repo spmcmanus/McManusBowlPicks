@@ -23,7 +23,7 @@ button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1
 nav button{flex:1;min-width:90px}nav button.on,.team.sel{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
-.st{table-layout:fixed;width:100%;min-width:300px}.st th:first-child,.st td:first-child{width:40%;text-align:left}.st th:not(:first-child),.st td:not(:first-child){width:20%;text-align:center}
+.st{table-layout:fixed;width:100%;min-width:300px}.st th:first-child,.st td:first-child{width:38%;white-space:normal;text-align:left}.st th:not(:first-child),.st td:not(:first-child){width:15.5%;text-align:center;padding-left:2px;padding-right:2px}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ac);color:var(--acx);border-radius:12px;padding:12px 14px;margin:0 0 12px}.banner button{background:var(--acx);color:var(--ac);border-color:transparent;font-weight:600}
 .tm{margin:1px 0;font-size:.85rem}.who{margin-left:2px}.ini{display:inline-block;min-width:22px;text-align:center;font-size:.72rem;font-weight:600;padding:1px 5px;margin:1px 3px 1px 0;border-radius:6px;background:var(--bd);color:var(--tx)}
 .pk{display:inline-block;padding:4px 8px;margin:2px 0;border-radius:8px}.pk.right{background:rgba(31,122,61,.18)}.pk.wrong{background:rgba(179,38,30,.15)}
@@ -134,6 +134,8 @@ const score=(n,f)=>G.filter(g=>g.w&&f(g)&&pk(g,n)===g.w).length;
 const lost=(n,f)=>G.filter(g=>g.w&&f(g)&&pk(g,n)!==g.w).length;
 const wl=(n,f)=>[score(n,f),lost(n,f)];
 const fwl=x=>x[0]+'-'+x[1];
+// current streak over decided games in kickoff order (G is sorted by kickoff); a missed pick is a loss
+const streak=n=>{const d=G.filter(g=>g.w);let c=0,w=null;for(let i=d.length-1;i>=0;i--){const x=pk(d[i],n)===d[i].w;if(w===null)w=x;if(x!==w)break;c++}return c?c+(w?'W':'L'):'–'};
 const recs=()=>names.map(n=>{const b=wl(n,g=>g.r==='bowl'),c=wl(n,g=>g.r!=='bowl'),t=[b[0]+c[0],b[1]+c[1]];return{n,b,c,t}}).sort((x,y)=>y.t[0]-x.t[0]||x.t[1]-y.t[1]||x.n.localeCompare(y.n));
 const isOpen=r=>r==='bowl'||RO.includes(r);
 const vis=()=>G.filter(g=>isOpen(g.r));
@@ -260,7 +262,7 @@ function progress(){
 function vStand(){
   const rows=recs();
   let rk=0,prev=null;
-  return `${banner()}<p class="mut">Records shown as wins-losses (a missed pick counts as a loss)</p>${progress()}<div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${chip(x.n)}${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round<br><span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
+  return `${banner()}<p class="mut">Records shown as wins-losses (a missed pick counts as a loss)</p>${progress()}<div class="wrap"><table class="st"><tr><th>Player</th><th>Bowls</th><th>CFP</th><th>Total</th><th title="Current streak">Str</th></tr>${rows.map((x,i)=>{const k=fwl(x.t);if(k!==prev){rk=i+1;prev=k}return `<tr><td>${rk}. ${chip(x.n)}${esc(x.n)}${subd(x.n)?' <span class="ok" title="Picks submitted">✓</span>':' <span class="bad" title="Picks not submitted for every open round">✗</span>'}</td><td>${fwl(x.b)}</td><td>${fwl(x.c)}</td><td><b>${fwl(x.t)}</b></td><td class="${streak(x.n).endsWith('W')?'ok':'bad'}">${streak(x.n)}</td></tr>`}).join('')}</table></div><p class="mut"><span class="ok">✓</span> = picks submitted for every open round<br><span class="bad">✗</span> = needs to make picks</p>${nextUp()}${resultsList()}`;
 }
 function resultsList(){
   const ds=vis().filter(g=>g.w).sort((x,y)=>Date.parse(y.t)-Date.parse(x.t));
