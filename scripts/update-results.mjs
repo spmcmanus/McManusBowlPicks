@@ -14,6 +14,12 @@ const say = m => { console.log(m); log.push(m); };
 
 const snap = await fs.collection('games').get();
 const games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+// Postponed games: id -> [original kickoff, new kickoff]. Only applied while the stored time is still the original.
+const MOVED = { c23: ['2027-01-01T20:00:00-05:00', '2027-01-02T16:00:00-05:00'] };
+for (const g of games) {
+  const mv = MOVED[g.id];
+  if (mv && Date.parse(g.t) === Date.parse(mv[0])) { await fs.doc('games/' + g.id).update({ t: mv[1] }); g.t = mv[1]; console.log(`RESCHEDULED ${g.n} -> ${mv[1]}`); }
+}
 const pending = games.filter(g => !g.w && g.a && g.b && Date.parse(g.t) < now);
 // completed games that have a winner but no stored score yet (recent only)
 const backfill = games.filter(g => g.w && g.sa == null && g.a && g.b && Date.parse(g.t) < now && now - Date.parse(g.t) < 5 * 24 * 3600e3);
